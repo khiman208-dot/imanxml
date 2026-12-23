@@ -1,9 +1,9 @@
 # IMANNNXML Store (`imanxml.store`)
 
-Website resmi jual beli akun Mobile Legends, Jasa Posting 10K, Jasa Joki Ranked, Testimoni, Blog, dan Panel Admin terhubung dengan **Supabase**.
+Website resmi jual beli akun Mobile Legends, Jasa Joki Ranked, Testimoni, Blog, dan Panel Admin terhubung dengan **Supabase**.
 
 ## Fitur Utama
-- **Beranda & Hero Section**: Artwork hero interaktif, CTA **Jual / Beli Akun**, **Order Joki**, dan **Jasa Posting 10K**.
+- **Beranda & Hero Section**: Artwork hero interaktif, CTA **Jual / Beli Akun**, dan **Order Joki**.
 - **Jual Akun + Preview Gambar WhatsApp**: Upload foto screenshot terkompres ke Supabase Storage (`sell-offers`) → menghasilkan tautan `/offer/[id]` dengan Open Graph (`og:image`) untuk diteruskan langsung ke `wa.me/6285810572020`.
 - **Katalog Akun (`/katalog`)**: Filter Harga Akun, Total Skin, Skin yang Diinginkan, dan Skin dari Hero yang Diinginkan (133 Hero & 1.210+ Skin MLBB). Detail akun menampilkan status **Bisa Ditawar / Harga Pas** tepat di bawah judul.
 - **Jasa Joki MLBB**: Kalkulator harga joki otomatis per tier & bintang.

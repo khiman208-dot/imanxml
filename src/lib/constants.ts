@@ -31,6 +31,8 @@ export const HERO_ARTWORKS = [
     skin: "Shura",
     image: "/images/heroes/hayabusa.webp",
     tag: "Skin 11.11 / Limited",
+    mobilePos: "44% 34%",
+    desktopPos: "70% 25%",
   },
   {
     id: "lunox",
@@ -38,6 +40,8 @@ export const HERO_ARTWORKS = [
     skin: "Divine Goddess",
     image: "/images/heroes/lunox.webp",
     tag: "Skin Legend",
+    mobilePos: "50% 8%",
+    desktopPos: "66% 12%",
   },
   {
     id: "lancelot",
@@ -45,6 +49,8 @@ export const HERO_ARTWORKS = [
     skin: "Swordmaster",
     image: "/images/heroes/lancelot.webp",
     tag: "Skin Dawning Stars",
+    mobilePos: "24% 8%",
+    desktopPos: "62% 8%",
   },
   {
     id: "ling",
@@ -52,6 +58,8 @@ export const HERO_ARTWORKS = [
     skin: "Serene Plume",
     image: "/images/heroes/ling.webp",
     tag: "Skin Collector",
+    mobilePos: "28% 8%",
+    desktopPos: "64% 8%",
   },
   {
     id: "miya",
@@ -59,6 +67,8 @@ export const HERO_ARTWORKS = [
     skin: "Moonlight Archer",
     image: "/images/heroes/miya.webp",
     tag: "Hero Klasik MLBB",
+    mobilePos: "82% 16%",
+    desktopPos: "74% 16%",
   },
 ] as const;
 
@@ -94,10 +104,6 @@ export const FAQ_ITEMS = [
   {
     q: "Apa yang perlu disiapkan untuk jual akun?",
     a: "Tekan tombol Jual / Beli Akun lalu pilih tab Jual Akun. Isi rank tertinggi, jumlah skin, status bind (All Kosong / Monsep), harga yang diinginkan, dan unggah screenshot profil atau skin utama. Sistem otomatis membuat link preview bergambar untuk dikirim ke WhatsApp admin. Jangan cantumkan password atau kode OTP!",
-  },
-  {
-    q: "Bagaimana cara kerja Jasa Posting Akun ML Rp10.000?",
-    a: "Dengan biaya Rp10.000, akun jualan kamu akan dipromosikan di platform resmi IMANNNXML (sosial media @aku.imannnn & story WhatsApp). Untuk repost/include story akun yang sudah diposting sebelumnya, cukup tambah Rp5.000.",
   },
   {
     q: "Apakah akun di sini aman dan bergaransi?",

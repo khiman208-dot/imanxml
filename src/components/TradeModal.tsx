@@ -10,13 +10,12 @@ import {
   Sparkles,
   Loader2,
   CheckCircle2,
-  Megaphone,
   ExternalLink,
 } from "lucide-react";
-import { STORE_CONFIG, buildWaUrl, formatIdr } from "@/lib/constants";
+import { STORE_CONFIG, buildWaUrl } from "@/lib/constants";
 import { compressImageFile, formatBytes } from "@/lib/image-compress";
 
-export type TradeTab = "buy" | "sell" | "posting";
+export type TradeTab = "buy" | "sell";
 
 interface StagedPhoto {
   id: string;
@@ -49,14 +48,13 @@ export default function TradeModal({
   const [buyBudget, setBuyBudget] = useState("");
   const [buyWant, setBuyWant] = useState("");
 
-  // Jual Akun & Jasa Posting state
+  // Jual Akun state
   const [sellerName, setSellerName] = useState("");
   const [highestRank, setHighestRank] = useState("");
   const [totalSkins, setTotalSkins] = useState("");
   const [bindStatus, setBindStatus] = useState("All Kosong / Monsep");
   const [askingPrice, setAskingPrice] = useState("");
   const [notes, setNotes] = useState("");
-  const [includeStory, setIncludeStory] = useState(false);
 
   const [photos, setPhotos] = useState<StagedPhoto[]>([]);
   const [compressing, setCompressing] = useState(false);
@@ -99,7 +97,6 @@ export default function TradeModal({
     try {
       const nextPhotos: StagedPhoto[] = [];
       for (const file of selected.slice(0, remaining)) {
-        // JPEG format ensures 100% WhatsApp og:image link preview compatibility
         const result = await compressImageFile(file, {
           maxWidth: 1280,
           maxHeight: 1280,
@@ -132,77 +129,52 @@ export default function TradeModal({
     setReadyResult(null);
   };
 
-  const handleSubmitOffer = async (mode: "jual_akun" | "jasa_posting") => {
+  const handleSubmitOffer = async () => {
     setErrorMsg("");
     setReadyResult(null);
 
     if (photos.length === 0) {
-      // Allow text-only fallback if user genuinely doesn't upload photos, OR prompt them clearly
-      if (mode === "jual_akun") {
-        setErrorMsg(
-          "Unggah minimal 1 foto screenshot akun supaya link preview gambarnya otomatis ikut terkirim ke WhatsApp admin."
-        );
-        return;
-      }
+      setErrorMsg(
+        "Unggah minimal 1 foto screenshot akun supaya link preview gambarnya otomatis ikut terkirim ke WhatsApp admin."
+      );
+      return;
     }
 
     setSubmitting(true);
-    // Open blank window synchronously to prevent browser popup blockers when async upload finishes
     const waWindow = window.open("about:blank", "_blank");
 
     try {
-      let offerUrl = "";
-      if (photos.length > 0) {
-        const fd = new FormData();
-        fd.append("service_type", mode);
-        fd.append("seller_name", sellerName);
-        fd.append("highest_rank", highestRank);
-        fd.append("total_skins", totalSkins.replace(/[^\d]/g, "") || "0");
-        fd.append("asking_price", askingPrice.replace(/[^\d]/g, "") || "0");
-        fd.append("bind_status", bindStatus);
-        fd.append("notes", notes);
-        for (const p of photos) {
-          fd.append("files", p.file);
-        }
-
-        const res = await fetch("/api/sell-offers", { method: "POST", body: fd });
-        const json = await res.json();
-        if (!res.ok) {
-          throw new Error(json.error || "Gagal mengunggah foto penawaran.");
-        }
-        offerUrl = json.offerUrl;
+      const fd = new FormData();
+      fd.append("service_type", "jual_akun");
+      fd.append("seller_name", sellerName);
+      fd.append("highest_rank", highestRank);
+      fd.append("total_skins", totalSkins.replace(/[^\d]/g, "") || "0");
+      fd.append("asking_price", askingPrice.replace(/[^\d]/g, "") || "0");
+      fd.append("bind_status", bindStatus);
+      fd.append("notes", notes);
+      for (const p of photos) {
+        fd.append("files", p.file);
       }
 
-      const postingTotal =
-        STORE_CONFIG.jasaPostingPrice +
-        (includeStory ? STORE_CONFIG.jasaPostingStoryExtra : 0);
+      const res = await fetch("/api/sell-offers", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengunggah foto penawaran.");
+      }
 
-      const lines =
-        mode === "jasa_posting"
-          ? [
-              "Halo Admin imannnxml, saya mau order JASA POSTING AKUN MLBB.",
-              `Paket: Share Posting (${formatIdr(STORE_CONFIG.jasaPostingPrice)})${
-                includeStory ? ` + Include Story (${formatIdr(STORE_CONFIG.jasaPostingStoryExtra)})` : ""
-              } = ${formatIdr(postingTotal)}`,
-              sellerName ? `Nama/IG: ${sellerName}` : null,
-              highestRank ? `Rank tertinggi: ${highestRank}` : null,
-              totalSkins ? `Jumlah skin: ${totalSkins}` : null,
-              askingPrice ? `Harga jual akun: Rp${askingPrice}` : null,
-              bindStatus ? `Status bind: ${bindStatus}` : null,
-              notes ? `Catatan: ${notes}` : null,
-              offerUrl ? `Preview Foto Akun: ${offerUrl}` : null,
-            ]
-          : [
-              "Halo Admin imannnxml, saya ingin MENJUAL AKUN MLBB saya.",
-              sellerName ? `Nama: ${sellerName}` : null,
-              highestRank ? `Rank tertinggi: ${highestRank}` : null,
-              totalSkins ? `Jumlah skin: ${totalSkins}` : null,
-              bindStatus ? `Status bind: ${bindStatus}` : null,
-              askingPrice ? `Harga yang diinginkan: Rp${askingPrice}` : null,
-              notes ? `Keterangan tambahan: ${notes}` : null,
-              offerUrl ? `Preview Foto Akun (klik untuk galeri HD): ${offerUrl}` : null,
-              "Mohon bantu cek taksiran harga & prosesnya ya min.",
-            ];
+      const offerUrl = json.offerUrl as string;
+
+      const lines = [
+        "Halo Admin imannnxml, saya ingin MENJUAL AKUN MLBB saya.",
+        sellerName ? `Nama: ${sellerName}` : null,
+        highestRank ? `Rank tertinggi: ${highestRank}` : null,
+        totalSkins ? `Jumlah skin: ${totalSkins}` : null,
+        bindStatus ? `Status bind: ${bindStatus}` : null,
+        askingPrice ? `Harga yang diinginkan: Rp${askingPrice}` : null,
+        notes ? `Keterangan tambahan: ${notes}` : null,
+        offerUrl ? `Preview Foto Akun (klik untuk galeri HD): ${offerUrl}` : null,
+        "Mohon bantu cek taksiran harga & prosesnya ya min.",
+      ];
 
       const waUrl = buildWaUrl(lines.filter(Boolean).join("\n"));
       setReadyResult({ offerUrl, waUrl });
@@ -222,43 +194,47 @@ export default function TradeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2.5 backdrop-blur-md sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#121319] shadow-2xl">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#171820] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#ffd31b]/30 bg-[#ffd31b]/10 text-[#ffd31b]">
-              <Sparkles className="h-5 w-5" />
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#171820] px-4 py-3 sm:px-5 sm:py-4">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ffd31b]/30 bg-[#ffd31b]/10 text-[#ffd31b] sm:h-10 sm:w-10">
+              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div>
-              <h2 className="font-display text-2xl font-bold text-white">Jual / Beli Akun MLBB</h2>
-              <p className="text-xs text-zinc-400">Admin WhatsApp Resmi: {STORE_CONFIG.whatsappDisplay}</p>
+              <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+                Jual / Beli Akun MLBB
+              </h2>
+              <p className="text-[11px] text-zinc-400 sm:text-xs">
+                Admin WhatsApp Resmi: {STORE_CONFIG.whatsappDisplay}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 transition hover:bg-white/10 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 transition hover:bg-white/10 hover:text-white sm:h-9 sm:w-9"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
         </div>
 
-        <div className="p-5 sm:p-6">
+        <div className="p-4 sm:p-6">
           {/* Tabs */}
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-[#090a0e] p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#090a0e] p-1">
             <button
               type="button"
               onClick={() => {
                 setTab("buy");
                 setErrorMsg("");
               }}
-              className={`rounded-lg py-2.5 text-xs font-bold transition sm:text-sm ${
+              className={`rounded-lg py-2 text-xs font-bold transition sm:py-2.5 sm:text-sm ${
                 tab === "buy" ? "bg-[#232530] text-[#ffd31b]" : "text-zinc-400 hover:text-white"
               }`}
             >
@@ -270,38 +246,26 @@ export default function TradeModal({
                 setTab("sell");
                 setErrorMsg("");
               }}
-              className={`rounded-lg py-2.5 text-xs font-bold transition sm:text-sm ${
+              className={`rounded-lg py-2 text-xs font-bold transition sm:py-2.5 sm:text-sm ${
                 tab === "sell" ? "bg-[#232530] text-[#ffd31b]" : "text-zinc-400 hover:text-white"
               }`}
             >
               Jual Akun (+Foto)
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab("posting");
-                setErrorMsg("");
-              }}
-              className={`rounded-lg py-2.5 text-xs font-bold transition sm:text-sm ${
-                tab === "posting" ? "bg-[#232530] text-[#ffd31b]" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              Jasa Posting 10K
-            </button>
           </div>
 
           {tab === "buy" && (
-            <div className="mt-5 space-y-4">
-              <p className="text-sm text-zinc-300">
+            <div className="mt-4 space-y-3.5">
+              <p className="text-xs text-zinc-300 sm:text-sm">
                 Cari stok akun sesuai bujet dan skin incaranmu, atau langsung konsultasi dengan admin.
               </p>
 
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 sm:text-xs">
                 Tipe Akun
                 <select
                   value={buyCategory}
                   onChange={(e) => setBuyCategory(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b] sm:h-11"
                 >
                   <option value="">Semua tipe akun</option>
                   <option value="Kolektor">Akun Kolektor (Legend / Collector / Collab)</option>
@@ -310,7 +274,7 @@ export default function TradeModal({
                 </select>
               </label>
 
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 sm:text-xs">
                 Bujet Maksimal (Rp)
                 <input
                   type="text"
@@ -318,18 +282,18 @@ export default function TradeModal({
                   value={buyBudget}
                   onChange={(e) => setBuyBudget(formatNumericInput(e.target.value))}
                   placeholder="Contoh: 500.000"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b] sm:h-11"
                 />
               </label>
 
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300 sm:text-xs">
                 Hero, Skin, atau Rank Incaran
                 <input
                   type="text"
                   value={buyWant}
                   onChange={(e) => setBuyWant(e.target.value)}
                   placeholder="Contoh: Hayabusa Shura, Fanny Aspirants, All Kosong"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b] sm:h-11"
                 />
               </label>
 
@@ -337,7 +301,7 @@ export default function TradeModal({
                 href={buildWaUrl(buyWaMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd31b] py-3.5 text-sm font-bold text-[#08090d] transition hover:bg-[#ffe152]"
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd31b] py-3 text-sm font-bold text-[#08090d] transition hover:bg-[#ffe152] sm:py-3.5"
               >
                 <MessageCircle className="h-4 w-4" />
                 Tanya Stok di WhatsApp
@@ -345,53 +309,39 @@ export default function TradeModal({
             </div>
           )}
 
-          {(tab === "sell" || tab === "posting") && (
-            <div className="mt-5 space-y-4">
-              {tab === "posting" ? (
-                <div className="rounded-xl border border-[#ffd31b]/30 bg-[#ffd31b]/10 p-3.5 text-xs text-zinc-200">
-                  <div className="flex items-center gap-2 font-bold text-[#ffd31b]">
-                    <Megaphone className="h-4 w-4" />
-                    Jasa Posting Akun MLBB — Rp10.000
-                  </div>
-                  <p className="mt-1 text-zinc-300">
-                    Akunmu diposting ke sosmed resmi <strong>@aku.imannnn</strong> &amp; Story
-                    WhatsApp agar cepat laku. Tambah Rp5.000 jika ingin repost Story akun lama.
-                  </p>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 text-xs text-emerald-100">
-                  <strong>Auto Preview Gambar di WhatsApp:</strong> Unggah screenshot akunmu di
-                  bawah. Saat dikirim, sistem membuat tautan preview bergambar (Open Graph) yang
-                  langsung diteruskan ke WhatsApp Admin.
-                </div>
-              )}
+          {tab === "sell" && (
+            <div className="mt-4 space-y-3">
+              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-[11px] text-emerald-100 sm:text-xs">
+                <strong>Auto Preview Gambar di WhatsApp:</strong> Unggah screenshot akunmu di
+                bawah. Sistem membuat tautan preview bergambar yang langsung diteruskan ke WhatsApp Admin.
+              </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
-                  Nama / Username (Opsional)
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                  Nama (Opsional)
                   <input
                     type="text"
                     value={sellerName}
                     onChange={(e) => setSellerName(e.target.value)}
-                    placeholder="Contoh: Raka / @raka"
-                    className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                    placeholder="Contoh: Raka"
+                    className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
                   />
                 </label>
 
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
                   Rank Tertinggi
                   <input
                     type="text"
                     value={highestRank}
                     onChange={(e) => setHighestRank(e.target.value)}
-                    placeholder="Contoh: Glory 65 Bintang"
-                    className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                    placeholder="Glory 65 Bintang"
+                    className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
                   />
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
                   Jumlah Skin
                   <input
                     type="text"
@@ -399,29 +349,29 @@ export default function TradeModal({
                     value={totalSkins}
                     onChange={(e) => setTotalSkins(e.target.value.replace(/[^\d]/g, ""))}
                     placeholder="Contoh: 210"
-                    className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                    className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
                   />
                 </label>
 
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
-                  Harga yang Diinginkan (Rp)
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                  Harga Diinginkan (Rp)
                   <input
                     type="text"
                     inputMode="numeric"
                     value={askingPrice}
                     onChange={(e) => setAskingPrice(formatNumericInput(e.target.value))}
-                    placeholder="Contoh: 850.000"
-                    className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                    placeholder="850.000"
+                    className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
                   />
                 </label>
               </div>
 
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
                 Status Bind Akun
                 <select
                   value={bindStatus}
                   onChange={(e) => setBindStatus(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
                 >
                   <option value="All Kosong / Monsep">All Kosong / Monsep (Original Server)</option>
                   <option value="Take SGmail Fresh">Take SGmail Fresh</option>
@@ -429,35 +379,21 @@ export default function TradeModal({
                 </select>
               </label>
 
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
-                Detail Skin / Catatan Tambahan
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                Detail Skin / Catatan
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Contoh: Ada Collector Ling, Legend Lunox, minus tidak ada."
-                  className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#0a0b0f] p-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                  className="mt-1 w-full rounded-xl border border-white/15 bg-[#0a0b0f] p-2.5 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
                 />
               </label>
 
-              {tab === "posting" && (
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-[#0a0b0f] p-3 text-xs text-zinc-200">
-                  <input
-                    type="checkbox"
-                    checked={includeStory}
-                    onChange={(e) => setIncludeStory(e.target.checked)}
-                    className="h-4 w-4 accent-[#ffd31b]"
-                  />
-                  <span>
-                    Tambah <strong>Include Story (+Rp5.000)</strong> untuk repost akun yang sudah pernah diposting
-                  </span>
-                </label>
-              )}
-
               {/* Photo Upload Zone */}
               <div>
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-zinc-300">
-                  <span>Upload Screenshot Akun (Maks 5 Foto)</span>
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                  <span>Upload Screenshot Akun (Maks 5)</span>
                   <span className="font-normal text-zinc-400">{photos.length}/5 foto</span>
                 </div>
 
@@ -474,23 +410,23 @@ export default function TradeModal({
                   type="button"
                   disabled={compressing || photos.length >= 5}
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-2 flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/25 bg-[#0a0b0f] px-4 py-5 text-center transition hover:border-[#ffd31b]/70 disabled:opacity-50"
+                  className="mt-1.5 flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/25 bg-[#0a0b0f] px-3 py-4 text-center transition hover:border-[#ffd31b]/70 disabled:opacity-50"
                 >
                   {compressing ? (
-                    <Loader2 className="h-6 w-6 animate-spin text-[#ffd31b]" />
+                    <Loader2 className="h-5 w-5 animate-spin text-[#ffd31b]" />
                   ) : (
-                    <Upload className="h-6 w-6 text-[#ffd31b]" />
+                    <Upload className="h-5 w-5 text-[#ffd31b]" />
                   )}
-                  <span className="text-sm font-semibold text-white">
+                  <span className="text-xs font-semibold text-white sm:text-sm">
                     {compressing ? "Mengompres gambar..." : "Pilih / Upload Screenshot Profil & Skin"}
                   </span>
-                  <span className="text-xs text-zinc-400">
-                    Otomatis dikompres jernih agar ringan &amp; muncul sebagai preview di WhatsApp
+                  <span className="text-[11px] text-zinc-400">
+                    Otomatis dikompres jernih agar muncul sebagai preview di WhatsApp
                   </span>
                 </button>
 
                 {photos.length > 0 && (
-                  <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                  <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {photos.map((p, idx) => (
                       <div
                         key={p.id}
@@ -520,13 +456,13 @@ export default function TradeModal({
               </div>
 
               {errorMsg && (
-                <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200">
+                <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
                   {errorMsg}
                 </p>
               )}
 
               {readyResult && (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-100">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-100">
                   <div className="flex items-center gap-2 font-bold text-emerald-300">
                     <CheckCircle2 className="h-4 w-4" />
                     Link Preview Foto Siap &amp; Diteruskan ke WhatsApp!
@@ -536,20 +472,20 @@ export default function TradeModal({
                       href={readyResult.offerUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1.5 inline-flex items-center gap-1 underline"
+                      className="mt-1 inline-flex items-center gap-1 break-all underline"
                     >
-                      Lihat halaman preview: {readyResult.offerUrl}
-                      <ExternalLink className="h-3 w-3" />
+                      Lihat preview: {readyResult.offerUrl}
+                      <ExternalLink className="h-3 w-3 shrink-0" />
                     </a>
                   )}
                   <a
                     href={readyResult.waUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2 font-bold text-black hover:bg-emerald-400"
+                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2 font-bold text-black hover:bg-emerald-400"
                   >
                     <MessageCircle className="h-4 w-4" />
-                    Buka WhatsApp Sekarang (Jika Belum Terbuka)
+                    Buka WhatsApp Sekarang
                   </a>
                 </div>
               )}
@@ -557,8 +493,8 @@ export default function TradeModal({
               <button
                 type="button"
                 disabled={submitting || compressing}
-                onClick={() => handleSubmitOffer(tab === "posting" ? "jasa_posting" : "jual_akun")}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd31b] py-3.5 text-sm font-bold text-[#08090d] transition hover:bg-[#ffe152] disabled:opacity-60"
+                onClick={handleSubmitOffer}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd31b] py-3 text-xs font-extrabold text-[#08090d] transition hover:bg-[#ffe152] disabled:opacity-60 sm:py-3.5 sm:text-sm"
               >
                 {submitting ? (
                   <>
@@ -568,20 +504,15 @@ export default function TradeModal({
                 ) : (
                   <>
                     <MessageCircle className="h-4 w-4" />
-                    {tab === "posting"
-                      ? `Order Jasa Posting (${formatIdr(
-                          STORE_CONFIG.jasaPostingPrice +
-                            (includeStory ? STORE_CONFIG.jasaPostingStoryExtra : 0)
-                        )}) ke WhatsApp`
-                      : "Kirim Penawaran & Preview Foto ke WhatsApp"}
+                    Kirim Penawaran &amp; Preview Foto ke WhatsApp
                   </>
                 )}
               </button>
             </div>
           )}
 
-          <div className="mt-5 flex items-center justify-center gap-2 border-t border-white/10 pt-4 text-xs text-zinc-400">
-            <ShieldCheck className="h-4 w-4 text-[#ffd31b]" />
+          <div className="mt-4 flex items-center justify-center gap-2 border-t border-white/10 pt-3 text-[11px] text-zinc-400 sm:text-xs">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#ffd31b]" />
             <span>Jangan bagikan email login, password, atau kode OTP di form.</span>
           </div>
         </div>

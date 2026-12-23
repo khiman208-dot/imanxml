@@ -120,7 +120,6 @@ export default function TestimonialManager({
               <option value="Beli Akun">Beli Akun</option>
               <option value="Jual Akun">Jual Akun</option>
               <option value="Joki Rank">Joki Rank</option>
-              <option value="Jasa Posting">Jasa Posting 10K</option>
               <option value="Rekber">Rekber / Midman</option>
             </select>
           </label>

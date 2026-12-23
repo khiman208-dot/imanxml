@@ -3,7 +3,6 @@
 import { useState } from "react";
 import HeroSection from "@/components/HeroSection";
 import CatalogExplorer from "@/components/CatalogExplorer";
-import JasaPostingSection from "@/components/JasaPostingSection";
 import JokiSection from "@/components/JokiSection";
 import TestimonialsSection from "@/components/TestimonialsSection";
 import BlogSection from "@/components/BlogSection";
@@ -34,7 +33,6 @@ export default function HomeClientShell({
     <>
       <HeroSection onOpenTrade={handleOpenTrade} />
       <CatalogExplorer accounts={accounts} mode="home" />
-      <JasaPostingSection onOpenTrade={handleOpenTrade} />
       <JokiSection />
       <TestimonialsSection testimonials={testimonials} />
       <BlogSection posts={posts} />

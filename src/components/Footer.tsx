@@ -34,7 +34,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="mt-2 max-w-md text-sm text-zinc-400">
-              Official Store Jual Beli Akun MLBB, Jasa Posting 10K, &amp; Joki Ranked terpercaya sejak{" "}
+              Official Store Jual Beli Akun MLBB &amp; Joki Ranked terpercaya sejak{" "}
               {STORE_CONFIG.sinceYear}. Pastikan selalu verifikasi nomor admin asli.
             </p>
           </div>

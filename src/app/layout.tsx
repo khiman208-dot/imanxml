@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | IMANNNXML",
   },
   description:
-    "Official Store IMANNNXML (imanxml.store) sejak 2022. Jual beli akun Mobile Legends aman bergaransi, jasa posting akun Rp10.000, jasa joki ranked 24 jam, dan panduan MLBB.",
+    "Official Store IMANNNXML (imanxml.store) sejak 2022. Jual beli akun Mobile Legends aman bergaransi, jasa joki ranked 24 jam, dan panduan MLBB.",
   metadataBase: new URL(siteUrl),
   openGraph: {
     siteName: "IMANNNXML • imanxml.store",
