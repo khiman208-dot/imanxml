@@ -87,23 +87,32 @@ export default function AdminDashboard() {
     };
   }, [supabase, loadAllData]);
 
+  const normalizeAdminEmail = (raw: string) => {
+    const clean = raw.trim().toLowerCase();
+    return clean.includes("@") ? clean : `${clean}@imanxml.store`;
+  };
+
   const handleSetupAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError("");
     setAuthLoading(true);
     try {
+      const targetEmail = normalizeAdminEmail(email);
       const res = await fetch("/api/admin/bootstrap", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: targetEmail, password }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal membuat admin");
 
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: targetEmail,
+        password,
+      });
       if (error) throw error;
       setNeedsSetup(false);
-      setUserEmail(data.user.email || email);
+      setUserEmail(data.user.email || targetEmail);
       await loadAllData();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Gagal setup admin");
@@ -117,12 +126,16 @@ export default function AdminDashboard() {
     setAuthError("");
     setAuthLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const targetEmail = normalizeAdminEmail(email);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: targetEmail,
+        password,
+      });
       if (error) throw error;
-      setUserEmail(data.user.email || email);
+      setUserEmail(data.user.email || targetEmail);
       await loadAllData();
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Login gagal");
+      setAuthError(err instanceof Error ? err.message : "ID atau password salah");
     } finally {
       setAuthLoading(false);
     }
@@ -174,13 +187,15 @@ export default function AdminDashboard() {
             className="mt-6 space-y-4"
           >
             <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
-              Email Admin
+              ID Admin
               <input
-                type="email"
+                type="text"
                 required
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@imannnxml.store"
+                placeholder="iman"
                 className="mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
               />
             </label>
@@ -256,7 +271,9 @@ export default function AdminDashboard() {
           <h1 className="font-display mt-0.5 text-2xl font-extrabold text-white sm:text-3xl">
             Kelola Toko
           </h1>
-          <p className="text-[11px] text-zinc-400 sm:text-xs">{userEmail}</p>
+          <p className="text-[11px] text-zinc-400 sm:text-xs">
+            Login: {userEmail?.endsWith("@imanxml.store") ? userEmail.split("@")[0] : userEmail}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">

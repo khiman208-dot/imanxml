@@ -422,7 +422,7 @@ export default function CatalogExplorer({ accounts, mode }: CatalogExplorerProps
           )}
         </div>
       ) : (
-        <div className="mt-5 grid gap-3.5 sm:mt-7 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-5 lg:grid-cols-3">
           {displayed.map((acc) => {
             const thumb = acc.images?.[0] || "/images/heroes/hayabusa.webp";
             return (
@@ -430,7 +430,7 @@ export default function CatalogExplorer({ accounts, mode }: CatalogExplorerProps
                 key={acc.id}
                 type="button"
                 onClick={() => setSelectedAccount(acc)}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#121319] text-left transition duration-200 hover:-translate-y-1 hover:border-[#ffd31b]/60 hover:shadow-xl hover:shadow-black/50"
+                className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#121319] text-left transition duration-200 hover:-translate-y-1 hover:border-[#ffd31b]/60 hover:shadow-xl hover:shadow-black/50 sm:rounded-2xl"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#090a0e]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -442,12 +442,12 @@ export default function CatalogExplorer({ accounts, mode }: CatalogExplorerProps
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#121319] via-transparent to-black/30" />
 
-                  <div className="absolute left-3 top-3 flex items-center gap-1.5">
-                    <span className="rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-bold text-[#ffd31b] backdrop-blur-sm">
+                  <div className="absolute left-1.5 top-1.5 flex items-center gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
+                    <span className="rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-[#ffd31b] backdrop-blur-sm sm:rounded-md sm:px-2 sm:text-[11px]">
                       {acc.code}
                     </span>
                     <span
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold backdrop-blur-sm ${
+                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold backdrop-blur-sm sm:rounded-md sm:px-2 sm:text-[11px] ${
                         acc.status === "available"
                           ? "bg-emerald-500/85 text-black"
                           : acc.status === "booked"
@@ -464,41 +464,41 @@ export default function CatalogExplorer({ accounts, mode }: CatalogExplorerProps
                   </div>
 
                   {acc.images?.length > 1 && (
-                    <span className="absolute bottom-2.5 right-3 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-zinc-200 backdrop-blur-sm">
-                      <Images className="h-3 w-3 text-[#ffd31b]" />
-                      {acc.images.length} Foto
+                    <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-zinc-200 backdrop-blur-sm sm:bottom-2.5 sm:right-3 sm:rounded-md sm:px-2 sm:text-[11px]">
+                      <Images className="h-2.5 w-2.5 text-[#ffd31b] sm:h-3 sm:w-3" />
+                      {acc.images.length}
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-1 flex-col p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-display text-2xl font-extrabold text-[#ffd31b]">
+                <div className="flex flex-1 flex-col p-2.5 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+                    <p className="font-display text-lg font-extrabold leading-none text-[#ffd31b] sm:text-2xl">
                       {formatIdr(acc.price)}
                     </p>
                     {acc.negotiable ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                        <Tag className="h-3 w-3" />
-                        Bisa Nego
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300 sm:gap-1 sm:px-2.5 sm:text-[11px]">
+                        <Tag className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                        Nego
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-zinc-300">
-                        <Lock className="h-3 w-3" />
-                        Harga Pas
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-zinc-300 sm:gap-1 sm:px-2.5 sm:text-[11px]">
+                        <Lock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                        Pas
                       </span>
                     )}
                   </div>
 
-                  <h3 className="mt-2 line-clamp-2 text-base font-bold leading-snug text-white group-hover:text-[#ffd31b]">
+                  <h3 className="mt-1.5 line-clamp-2 text-xs font-bold leading-snug text-white group-hover:text-[#ffd31b] sm:mt-2 sm:text-base">
                     {acc.title}
                   </h3>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-zinc-300">
-                    <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5">
+                  <div className="mt-2 flex flex-wrap gap-1 text-[10px] text-zinc-300 sm:mt-3 sm:gap-1.5 sm:text-xs">
+                    <span className="max-w-full truncate rounded border border-white/10 bg-white/5 px-1.5 py-0.5 sm:rounded-md sm:px-2">
                       {acc.rank}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5">
-                      <Sparkles className="h-3 w-3 text-[#ffd31b]" />
+                    <span className="inline-flex items-center gap-0.5 rounded border border-white/10 bg-white/5 px-1.5 py-0.5 sm:gap-1 sm:rounded-md sm:px-2">
+                      <Sparkles className="h-2.5 w-2.5 text-[#ffd31b] sm:h-3 sm:w-3" />
                       {acc.total_skins} Skin
                     </span>
                   </div>
