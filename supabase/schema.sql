@@ -9,6 +9,8 @@ create table if not exists public.accounts (
   code text unique not null,
   title text not null,
   price integer not null check (price >= 0),
+  discount_percent integer not null default 0 check (discount_percent >= 0 and discount_percent <= 95),
+  lane_category text not null default '',
   negotiable boolean not null default false,
   rank text not null default 'Mythic',
   total_skins integer not null default 0 check (total_skins >= 0),

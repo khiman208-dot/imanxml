@@ -20,8 +20,8 @@ import OffersViewer from "@/components/admin/OffersViewer";
 import type {
   AccountItem,
   BlogPostItem,
+  FlashSaleConfig,
   SellOfferItem,
-  ShowcaseConfig,
   TestimonialItem,
 } from "@/lib/types";
 
@@ -46,9 +46,9 @@ export default function AdminDashboard() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [offers, setOffers] = useState<SellOfferItem[]>([]);
-  const [showcaseConfig, setShowcaseConfig] = useState<ShowcaseConfig>({
-    enabled: true,
-    limit: 5,
+  const [flashSale, setFlashSale] = useState<FlashSaleConfig>({
+    enabled: false,
+    percent: 15,
   });
 
   const loadAllData = useCallback(async () => {
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
       supabase
         .from("store_settings")
         .select("value")
-        .eq("key", "hero_showcase")
+        .eq("key", "flash_sale")
         .maybeSingle(),
     ]);
 
@@ -73,13 +73,13 @@ export default function AdminDashboard() {
     if (blogRes.data) setPosts(blogRes.data as BlogPostItem[]);
     if (offRes.data) setOffers(offRes.data as SellOfferItem[]);
     if (setRes.data?.value) {
-      const val = setRes.data.value as Partial<ShowcaseConfig>;
-      setShowcaseConfig({
-        enabled: typeof val.enabled === "boolean" ? val.enabled : true,
-        limit:
-          typeof val.limit === "number" && val.limit >= 1 && val.limit <= 20
-            ? Math.floor(val.limit)
-            : 5,
+      const val = setRes.data.value as Partial<FlashSaleConfig>;
+      setFlashSale({
+        enabled: Boolean(val.enabled),
+        percent:
+          typeof val.percent === "number" && val.percent >= 1 && val.percent <= 95
+            ? Math.round(val.percent * 10) / 10
+            : 15,
       });
     }
   }, [supabase]);
@@ -344,7 +344,7 @@ export default function AdminDashboard() {
         {tab === "catalog" && (
           <CatalogManager
             initialAccounts={accounts}
-            showcaseConfig={showcaseConfig}
+            flashSale={flashSale}
             onRefresh={loadAllData}
           />
         )}

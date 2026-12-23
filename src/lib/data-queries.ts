@@ -2,31 +2,31 @@ import { createAdminClient } from "@/lib/supabase/server";
 import type {
   AccountItem,
   BlogPostItem,
-  ShowcaseConfig,
+  FlashSaleConfig,
   TestimonialItem,
 } from "@/lib/types";
 
-export const DEFAULT_SHOWCASE_CONFIG: ShowcaseConfig = {
-  enabled: true,
-  limit: 5,
+export const DEFAULT_FLASH_SALE_CONFIG: FlashSaleConfig = {
+  enabled: false,
+  percent: 15,
 };
 
-export async function fetchShowcaseConfig(): Promise<ShowcaseConfig> {
+export async function fetchFlashSaleConfig(): Promise<FlashSaleConfig> {
   const db = createAdminClient();
   const { data, error } = await db
     .from("store_settings")
     .select("value")
-    .eq("key", "hero_showcase")
+    .eq("key", "flash_sale")
     .maybeSingle();
 
-  if (error || !data?.value) return DEFAULT_SHOWCASE_CONFIG;
-  const val = data.value as Partial<ShowcaseConfig>;
+  if (error || !data?.value) return DEFAULT_FLASH_SALE_CONFIG;
+  const val = data.value as Partial<FlashSaleConfig>;
   return {
-    enabled: typeof val.enabled === "boolean" ? val.enabled : true,
-    limit:
-      typeof val.limit === "number" && val.limit >= 1 && val.limit <= 20
-        ? Math.floor(val.limit)
-        : 5,
+    enabled: Boolean(val.enabled),
+    percent:
+      typeof val.percent === "number" && val.percent >= 1 && val.percent <= 95
+        ? Math.round(val.percent * 10) / 10
+        : 15,
   };
 }
 

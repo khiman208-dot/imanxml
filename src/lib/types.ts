@@ -5,6 +5,8 @@ export interface AccountItem {
   code: string;
   title: string;
   price: number;
+  discount_percent: number;
+  lane_category: string;
   negotiable: boolean;
   rank: string;
   total_skins: number;
@@ -59,9 +61,9 @@ export interface SellOfferItem {
   created_at: string;
 }
 
-export interface ShowcaseConfig {
+export interface FlashSaleConfig {
   enabled: boolean;
-  limit: number;
+  percent: number;
 }
 
 export interface MlbbSkinEntry {

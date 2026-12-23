@@ -21,6 +21,11 @@ async function main() {
 
   await client.connect();
   await client.query(sql);
+  await client.query(`
+    ALTER TABLE public.accounts
+      ADD COLUMN IF NOT EXISTS discount_percent integer NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS lane_category text NOT NULL DEFAULT '';
+  `);
 
   const tablesRes = await client.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name"

@@ -10,16 +10,23 @@ import {
   Tag,
   Lock,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import { buildWaUrl, formatIdr } from "@/lib/constants";
-import type { AccountItem } from "@/lib/types";
+import { computeAccountPrice } from "@/lib/pricing";
+import type { AccountItem, FlashSaleConfig } from "@/lib/types";
 
 interface AccountDetailModalProps {
   account: AccountItem | null;
+  flashSale: FlashSaleConfig;
   onClose: () => void;
 }
 
-export default function AccountDetailModal({ account, onClose }: AccountDetailModalProps) {
+export default function AccountDetailModal({
+  account,
+  flashSale,
+  onClose,
+}: AccountDetailModalProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const [prevId, setPrevId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -31,6 +38,13 @@ export default function AccountDetailModal({ account, onClose }: AccountDetailMo
     setPrevId(account.id);
     setImgIdx(0);
   }
+
+  const pricing = computeAccountPrice(
+    account.price,
+    account.discount_percent || 0,
+    account.status,
+    flashSale
+  );
 
   const images =
     account.images && account.images.length > 0
@@ -60,13 +74,22 @@ export default function AccountDetailModal({ account, onClose }: AccountDetailMo
     }
   };
 
+  const priceSummary = pricing.hasDiscount
+    ? `${formatIdr(pricing.finalPrice)} (Harga normal ${formatIdr(
+        pricing.originalPrice
+      )}, diskon ${pricing.totalDiscount}%)`
+    : formatIdr(pricing.finalPrice);
+
   const buyMessage = [
     `Halo Admin imannnxml, saya tertarik untuk BELI akun ini:`,
     `Kode Akun: ${account.code}`,
+    account.lane_category ? `Kategori Lane: ${account.lane_category}` : null,
     `Judul: ${account.title}`,
-    `Harga: ${formatIdr(account.price)} (${account.negotiable ? "Bisa Ditawar / Nego" : "Harga Pas / Nett"})`,
+    `Harga: ${priceSummary} (${account.negotiable ? "Bisa Ditawar / Nego" : "Harga Pas / Nett"})`,
     `Apakah akun ini masih tersedia?`,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return (
     <div
@@ -78,7 +101,7 @@ export default function AccountDetailModal({ account, onClose }: AccountDetailMo
       <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/15 bg-[#121319] shadow-2xl">
         {/* Top bar */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#161820] px-3.5 py-2.5 sm:px-5 sm:py-3.5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="rounded-md bg-[#ffd31b]/15 px-2 py-0.5 text-[11px] font-extrabold text-[#ffd31b] sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs">
               {account.code}
             </span>
@@ -97,12 +120,17 @@ export default function AccountDetailModal({ account, onClose }: AccountDetailMo
                 ? "Sedang Dibooking"
                 : "Terjual"}
             </span>
+            {account.lane_category && (
+              <span className="rounded-full border border-sky-400/35 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200 sm:px-2.5 sm:text-xs">
+                {account.lane_category}
+              </span>
+            )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup detail akun"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
@@ -204,16 +232,39 @@ export default function AccountDetailModal({ account, onClose }: AccountDetailMo
                   Tidak Bisa Ditawar (Harga Pas)
                 </span>
               )}
+
+              {pricing.hasDiscount && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white sm:px-3 sm:py-1 sm:text-xs">
+                  {pricing.isFlashApplied && <Zap className="h-3 w-3 fill-white" />}
+                  Diskon {pricing.totalDiscount}%
+                </span>
+              )}
             </div>
 
-            {/* Harga Akun */}
-            <div className="mt-2.5 flex items-center justify-between rounded-xl border border-[#ffd31b]/30 bg-[#ffd31b]/10 px-3.5 py-2 sm:mt-4 sm:block sm:px-4 sm:py-3">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300 sm:text-xs">
-                Harga Akun
-              </span>
-              <p className="font-display text-2xl font-extrabold leading-none text-[#ffd31b] sm:mt-0.5 sm:text-3xl">
-                {formatIdr(account.price)}
+            {/* Harga Akun + Compound Discount */}
+            <div className="mt-2.5 rounded-xl border border-[#ffd31b]/30 bg-[#ffd31b]/10 px-3.5 py-2.5 sm:mt-4 sm:px-4 sm:py-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300 sm:text-xs">
+                  Harga Akun
+                </span>
+                {pricing.hasDiscount && (
+                  <span className="text-xs font-semibold text-zinc-400 line-through">
+                    {formatIdr(pricing.originalPrice)}
+                  </span>
+                )}
+              </div>
+              <p className="font-display mt-0.5 text-2xl font-extrabold leading-none text-[#ffd31b] sm:text-3xl">
+                {formatIdr(pricing.finalPrice)}
               </p>
+              {pricing.hasDiscount && (
+                <p className="mt-1.5 text-[11px] text-zinc-300">
+                  {pricing.basicDiscount > 0 && pricing.flashDiscount > 0
+                    ? `Diskon Basic ${pricing.basicDiscount}% + Flash Sale ${pricing.flashDiscount}% (Compound Total ${pricing.totalDiscount}%)`
+                    : pricing.flashDiscount > 0
+                    ? `Promo Flash Sale ${pricing.flashDiscount}% aktif`
+                    : `Diskon ${pricing.basicDiscount}%`}
+                </p>
+              )}
             </div>
 
             {/* Quick Specs */}

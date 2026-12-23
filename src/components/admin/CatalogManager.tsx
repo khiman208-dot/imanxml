@@ -14,40 +14,53 @@ import {
   Sparkles,
   BadgeCheck,
   RotateCcw,
+  Zap,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadAdminImage } from "@/lib/admin-upload";
 import { compressImageFile, formatBytes } from "@/lib/image-compress";
 import { formatIdr } from "@/lib/constants";
 import { mlbbData } from "@/lib/mlbb";
-import type { AccountItem, AccountStatus, ShowcaseConfig } from "@/lib/types";
+import { LANE_CATEGORIES, computeAccountPrice } from "@/lib/pricing";
+import type { AccountItem, AccountStatus, FlashSaleConfig } from "@/lib/types";
 
 interface CatalogManagerProps {
   initialAccounts: AccountItem[];
-  showcaseConfig: ShowcaseConfig;
+  flashSale: FlashSaleConfig;
   onRefresh: () => Promise<void>;
+}
+
+function formatPriceDots(raw: string): string {
+  const digits = raw.replace(/[^\d]/g, "").replace(/^0+(?=\d)/, "");
+  if (!digits) return "";
+  return new Intl.NumberFormat("id-ID").format(Number(digits));
 }
 
 export default function CatalogManager({
   initialAccounts,
-  showcaseConfig,
+  flashSale,
   onRefresh,
 }: CatalogManagerProps) {
   const supabase = createClient();
-  const [showcaseEnabled, setShowcaseEnabled] = useState(showcaseConfig.enabled);
-  const [showcaseLimit, setShowcaseLimit] = useState(showcaseConfig.limit);
+
+  const [flashEnabled, setFlashEnabled] = useState(flashSale.enabled);
+  const [flashPercent, setFlashPercent] = useState(flashSale.percent);
+  const [savingFlash, setSavingFlash] = useState(false);
+  const [flashSavedMsg, setFlashSavedMsg] = useState("");
+
   useEffect(() => {
-    setShowcaseEnabled(showcaseConfig.enabled);
-    setShowcaseLimit(showcaseConfig.limit);
-  }, [showcaseConfig.enabled, showcaseConfig.limit]);
-  const [savingShowcase, setSavingShowcase] = useState(false);
-  const [showcaseSavedMsg, setShowcaseSavedMsg] = useState("");
+    setFlashEnabled(flashSale.enabled);
+    setFlashPercent(flashSale.percent);
+  }, [flashSale.enabled, flashSale.percent]);
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("0");
+  const [laneCategory, setLaneCategory] = useState("");
   const [negotiable, setNegotiable] = useState(true);
   const [rank, setRank] = useState("Mythic");
   const [totalSkins, setTotalSkins] = useState("0");
@@ -74,6 +87,8 @@ export default function CatalogManager({
     setCode(`IMN-${String(nextNum).padStart(3, "0")}`);
     setTitle("");
     setPrice("");
+    setDiscountPercent("0");
+    setLaneCategory("");
     setNegotiable(true);
     setRank("Mythical Glory");
     setTotalSkins("100");
@@ -93,7 +108,9 @@ export default function CatalogManager({
     setEditingId(acc.id);
     setCode(acc.code);
     setTitle(acc.title);
-    setPrice(String(acc.price));
+    setPrice(formatPriceDots(String(acc.price)));
+    setDiscountPercent(String(acc.discount_percent || 0));
+    setLaneCategory(acc.lane_category || "");
     setNegotiable(acc.negotiable);
     setRank(acc.rank);
     setTotalSkins(String(acc.total_skins));
@@ -108,6 +125,13 @@ export default function CatalogManager({
     setCompressInfo("");
     setFormOpen(true);
   };
+
+  const liveNumericPrice = Number(price.replace(/[^\d]/g, "")) || 0;
+  const liveBasicPct = Math.min(95, Math.max(0, Number(discountPercent) || 0));
+  const livePricing = computeAccountPrice(liveNumericPrice, liveBasicPct, status, {
+    enabled: flashEnabled,
+    percent: flashPercent,
+  });
 
   const filteredHeroes = useMemo(() => {
     const q = heroSearch.trim().toLowerCase();
@@ -170,7 +194,7 @@ export default function CatalogManager({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !price.trim()) {
+    if (!title.trim() || !liveNumericPrice) {
       alert("Judul post dan harga akun wajib diisi.");
       return;
     }
@@ -180,7 +204,9 @@ export default function CatalogManager({
       const payload = {
         code: code.trim() || `IMN-${Date.now().toString().slice(-4)}`,
         title: title.trim(),
-        price: Number(price.replace(/[^\d]/g, "")) || 0,
+        price: liveNumericPrice,
+        discount_percent: Math.min(95, Math.max(0, Math.round(Number(discountPercent) || 0))),
+        lane_category: laneCategory.trim(),
         negotiable,
         rank: rank.trim() || "Mythic",
         total_skins: Number(totalSkins.replace(/[^\d]/g, "")) || 0,
@@ -242,24 +268,24 @@ export default function CatalogManager({
     else await onRefresh();
   };
 
-  const saveShowcaseSettings = async (nextEnabled = showcaseEnabled, nextLimit = showcaseLimit) => {
-    setSavingShowcase(true);
-    setShowcaseSavedMsg("");
-    const clampedLimit = Math.min(20, Math.max(1, Math.floor(Number(nextLimit) || 5)));
+  const saveFlashSale = async (nextEnabled = flashEnabled, nextPercent = flashPercent) => {
+    setSavingFlash(true);
+    setFlashSavedMsg("");
+    const clampedPct = Math.min(95, Math.max(1, Math.round((Number(nextPercent) || 15) * 10) / 10));
     const { error } = await supabase.from("store_settings").upsert(
       {
-        key: "hero_showcase",
-        value: { enabled: nextEnabled, limit: clampedLimit },
+        key: "flash_sale",
+        value: { enabled: nextEnabled, percent: clampedPct },
       },
       { onConflict: "key" }
     );
-    setSavingShowcase(false);
+    setSavingFlash(false);
     if (error) {
-      alert("Gagal menyimpan pengaturan showcase: " + error.message);
+      alert("Gagal menyimpan Flash Sale: " + error.message);
     } else {
-      setShowcaseLimit(clampedLimit);
-      setShowcaseSavedMsg("Tersimpan!");
-      setTimeout(() => setShowcaseSavedMsg(""), 2500);
+      setFlashPercent(clampedPct);
+      setFlashSavedMsg("Tersimpan!");
+      setTimeout(() => setFlashSavedMsg(""), 2500);
       await onRefresh();
     }
   };
@@ -268,79 +294,81 @@ export default function CatalogManager({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Showcase Hero Setting Card */}
-      <div className="rounded-2xl border border-white/10 bg-[#12131a] p-3.5 sm:p-4">
+      {/* Global Flash Sale Control Card */}
+      <div className="rounded-2xl border border-red-500/30 bg-gradient-to-br from-[#191114] via-[#12131a] to-[#12131a] p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#ffd31b]">
-              <Sparkles className="h-4 w-4" />
-              <span>Setting Showcase Akun di Hero Section</span>
+              <Zap className="h-4 w-4 text-red-400" />
+              <span>Flash Sale Global ({readyCount} Akun Ready)</span>
             </div>
             <p className="mt-0.5 text-[11px] text-zinc-400">
-              {showcaseEnabled
-                ? `Aktif: menampilkan hingga ${showcaseLimit} akun Ready (saat ini tersedia ${readyCount} akun Ready).`
-                : "Nonaktif: pilihan showcase akun di hero disembunyikan."}
+              {flashEnabled
+                ? `Aktif (${flashPercent}%): Semua akun Ready otomatis diskon compound (mis. Basic 20% + Flash 15% = 32%).`
+                : "Nonaktif: hanya diskon basic per akun yang berlaku."}
             </p>
           </div>
 
           <button
             type="button"
-            disabled={savingShowcase}
+            disabled={savingFlash}
             onClick={() => {
-              const next = !showcaseEnabled;
-              setShowcaseEnabled(next);
-              void saveShowcaseSettings(next, showcaseLimit);
+              const next = !flashEnabled;
+              setFlashEnabled(next);
+              void saveFlashSale(next, flashPercent);
             }}
-            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
-              showcaseEnabled
-                ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40"
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+              flashEnabled
+                ? "bg-red-500 text-white shadow-lg shadow-red-500/25"
                 : "bg-zinc-800 text-zinc-300 ring-1 ring-white/10"
             }`}
           >
-            <span>Showcase: {showcaseEnabled ? "ON (Aktif)" : "OFF (Nonaktif)"}</span>
+            <Zap className="h-3.5 w-3.5" />
+            <span>Flash Sale: {flashEnabled ? "ON" : "OFF"}</span>
           </button>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-          <span className="text-[11px] font-semibold text-zinc-300">Jumlah Showcase:</span>
-          {[3, 5, 7].map((n) => (
+          <span className="text-[11px] font-semibold text-zinc-300">Besar Flash Sale:</span>
+          {[10, 15, 20, 30].map((pct) => (
             <button
-              key={n}
+              key={pct}
               type="button"
-              disabled={savingShowcase}
+              disabled={savingFlash}
               onClick={() => {
-                setShowcaseLimit(n);
-                void saveShowcaseSettings(showcaseEnabled, n);
+                setFlashPercent(pct);
+                void saveFlashSale(flashEnabled, pct);
               }}
               className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                showcaseLimit === n
+                flashPercent === pct
                   ? "bg-[#ffd31b] text-black"
                   : "border border-white/15 bg-white/5 text-zinc-200 hover:border-[#ffd31b]/50"
               }`}
             >
-              {n} Akun
+              {pct}%
             </button>
           ))}
           <div className="flex items-center gap-1.5">
             <input
               type="number"
               min={1}
-              max={20}
-              value={showcaseLimit}
-              onChange={(e) => setShowcaseLimit(Number(e.target.value))}
+              max={95}
+              value={flashPercent}
+              onChange={(e) => setFlashPercent(Number(e.target.value))}
               className="h-7 w-16 rounded-lg border border-white/15 bg-[#090a0e] px-2 text-center text-xs text-white outline-none focus:border-[#ffd31b]"
             />
+            <span className="text-xs text-zinc-400">%</span>
             <button
               type="button"
-              disabled={savingShowcase}
-              onClick={() => void saveShowcaseSettings(showcaseEnabled, showcaseLimit)}
+              disabled={savingFlash}
+              onClick={() => void saveFlashSale(flashEnabled, flashPercent)}
               className="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#ffd31b] hover:text-black"
             >
               Terapkan
             </button>
           </div>
-          {showcaseSavedMsg && (
-            <span className="text-xs font-semibold text-emerald-300">{showcaseSavedMsg}</span>
+          {flashSavedMsg && (
+            <span className="text-xs font-semibold text-emerald-300">{flashSavedMsg}</span>
           )}
         </div>
       </div>
@@ -395,19 +423,48 @@ export default function CatalogManager({
             </label>
 
             <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
-              Harga (IDR)
+              Harga Normal (Rp)
+              <input
+                type="text"
+                inputMode="numeric"
+                value={price}
+                onChange={(e) => setPrice(formatPriceDots(e.target.value))}
+                placeholder="1.650.000"
+                required
+                className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-bold text-[#ffd31b] outline-none focus:border-[#ffd31b]"
+              />
+            </label>
+
+            <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+              Diskon Basic (%)
               <input
                 type="number"
                 min={0}
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="850000"
-                required
+                max={95}
+                value={discountPercent}
+                onChange={(e) => setDiscountPercent(e.target.value)}
+                placeholder="0"
                 className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
               />
             </label>
 
-            <label className="col-span-2 text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+              Kategori / Lane Akun
+              <select
+                value={laneCategory}
+                onChange={(e) => setLaneCategory(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+              >
+                <option value="">Tidak Ditentukan</option>
+                {LANE_CATEGORIES.map((lane) => (
+                  <option key={lane} value={lane}>
+                    {lane}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="col-span-2 text-[11px] font-bold uppercase tracking-wider text-zinc-300 lg:col-span-4">
               Judul Post
               <input
                 type="text"
@@ -419,6 +476,36 @@ export default function CatalogManager({
               />
             </label>
           </div>
+
+          {/* Live Price + Compound Discount Preview */}
+          {liveNumericPrice > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ffd31b]/25 bg-[#ffd31b]/10 px-3.5 py-2 text-xs">
+              <div className="text-zinc-200">
+                <span className="font-semibold">Simulasi Harga Tampil: </span>
+                {livePricing.hasDiscount ? (
+                  <>
+                    <span className="text-zinc-400 line-through">
+                      {formatIdr(livePricing.originalPrice)}
+                    </span>{" "}
+                    <strong className="text-sm text-[#ffd31b]">
+                      {formatIdr(livePricing.finalPrice)}
+                    </strong>
+                  </>
+                ) : (
+                  <strong className="text-sm text-[#ffd31b]">
+                    {formatIdr(livePricing.finalPrice)}
+                  </strong>
+                )}
+              </div>
+              {livePricing.hasDiscount && (
+                <span className="rounded-md bg-red-500/90 px-2 py-0.5 text-[11px] font-bold text-white">
+                  {livePricing.basicDiscount > 0 && livePricing.flashDiscount > 0
+                    ? `Basic ${livePricing.basicDiscount}% + Flash ${livePricing.flashDiscount}% = Total ${livePricing.totalDiscount}%`
+                    : `Diskon ${livePricing.totalDiscount}%`}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Toggle Bisa Ditawar ON/OFF + Status + Rank + Total Skin */}
           <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -510,11 +597,11 @@ export default function CatalogManager({
                 onChange={(e) => setFeatured(e.target.checked)}
                 className="h-4 w-4 accent-[#ffd31b]"
               />
-              Tampilkan di urutan teratas (Featured)
+              Tampilkan di urutan teratas katalog (Featured)
             </label>
           </div>
 
-          {/* Hero & Skin Tags (compact scrollable pickers on mobile) */}
+          {/* Hero & Skin Tags */}
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <div className="rounded-xl border border-white/10 bg-[#090a0e] p-3">
               <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
@@ -694,11 +781,18 @@ export default function CatalogManager({
         </form>
       )}
 
-      {/* Existing Accounts List — Compact Mobile Cards + Shortcut Sold */}
+      {/* Existing Accounts List */}
       <div className="grid gap-2.5 sm:gap-3">
         {initialAccounts.map((acc) => {
           const isSold = acc.status === "sold";
           const isBooked = acc.status === "booked";
+          const pricing = computeAccountPrice(
+            acc.price,
+            acc.discount_percent || 0,
+            acc.status,
+            { enabled: flashEnabled, percent: flashPercent }
+          );
+
           return (
             <div
               key={acc.id}
@@ -731,11 +825,30 @@ export default function CatalogManager({
                     >
                       {isSold ? "SOLD" : isBooked ? "BOOKED" : "READY"}
                     </span>
-                    <span className="text-xs font-extrabold text-[#ffd31b] sm:text-sm">
-                      {formatIdr(acc.price)}
-                    </span>
+                    {acc.lane_category && (
+                      <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                        {acc.lane_category}
+                      </span>
+                    )}
+                    {pricing.hasDiscount && (
+                      <span className="rounded bg-red-500/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                        -{pricing.totalDiscount}%
+                      </span>
+                    )}
                   </div>
-                  <p className="mt-1 line-clamp-1 text-sm font-bold text-white sm:text-base">
+
+                  <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                    <span className="text-xs font-extrabold text-[#ffd31b] sm:text-sm">
+                      {formatIdr(pricing.finalPrice)}
+                    </span>
+                    {pricing.hasDiscount && (
+                      <span className="text-[11px] text-zinc-400 line-through">
+                        {formatIdr(pricing.originalPrice)}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-0.5 line-clamp-1 text-sm font-bold text-white sm:text-base">
                     {acc.title}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
