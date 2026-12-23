@@ -7,7 +7,7 @@ interface BlogSectionProps {
 }
 
 export default function BlogSection({ posts }: BlogSectionProps) {
-  const previewPosts = posts.slice(0, 3);
+  const previewPosts = posts.slice(0, 4);
 
   return (
     <section id="blog" className="mx-auto max-w-[1260px] px-3.5 py-9 sm:px-6 sm:py-12 lg:px-8">
@@ -36,17 +36,19 @@ export default function BlogSection({ posts }: BlogSectionProps) {
       {previewPosts.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-[#111218] p-8 text-center">
           <BookOpen className="mx-auto h-7 w-7 text-[#ffd31b]/70" />
-          <p className="mt-2.5 text-sm font-bold text-white sm:text-base">Belum ada artikel blog dipublikasikan</p>
+          <p className="mt-2.5 text-sm font-bold text-white sm:text-base">
+            Belum ada artikel blog dipublikasikan
+          </p>
         </div>
       ) : (
-        <div className="mt-5 grid gap-4 sm:mt-7 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-          {previewPosts.map((post) => (
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-5 lg:grid-cols-3">
+          {previewPosts.slice(0, 3).map((post) => (
             <Link
               key={post.id}
               href={`/blog/${post.slug}`}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#121319] transition hover:-translate-y-1 hover:border-[#ffd31b]/60"
+              className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#121319] transition hover:-translate-y-1 hover:border-[#ffd31b]/60 sm:rounded-2xl"
             >
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#090a0e]">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#090a0e]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={post.thumbnail_url || "/images/heroes/lunox.webp"}
@@ -54,12 +56,12 @@ export default function BlogSection({ posts }: BlogSectionProps) {
                   loading="lazy"
                   className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                 />
-                <span className="absolute left-3 top-3 rounded-md bg-black/75 px-2.5 py-0.5 text-[11px] font-bold text-[#ffd31b] backdrop-blur-sm">
+                <span className="absolute left-2 top-2 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-[#ffd31b] backdrop-blur-sm sm:left-3 sm:top-3 sm:rounded-md sm:px-2.5 sm:text-[11px]">
                   {post.category}
                 </span>
               </div>
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-center gap-3 text-xs text-zinc-400">
+              <div className="flex flex-1 flex-col p-2.5 sm:p-5">
+                <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-400 sm:gap-3 sm:text-xs">
                   <span>
                     {new Date(post.created_at).toLocaleDateString("id-ID", {
                       day: "numeric",
@@ -67,17 +69,19 @@ export default function BlogSection({ posts }: BlogSectionProps) {
                       year: "numeric",
                     })}
                   </span>
-                  <span className="inline-flex items-center gap-1">
+                  <span className="hidden items-center gap-1 sm:inline-flex">
                     <Clock className="h-3.5 w-3.5 text-[#ffd31b]" />
                     {post.reading_minutes} mnt baca
                   </span>
                 </div>
-                <h3 className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-white group-hover:text-[#ffd31b]">
+                <h3 className="mt-1.5 line-clamp-2 text-xs font-bold leading-snug text-white group-hover:text-[#ffd31b] sm:mt-2 sm:text-lg">
                   {post.title}
                 </h3>
-                <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{post.excerpt}</p>
-                <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-xs font-bold text-[#ffd31b]">
-                  Baca Selengkapnya <ArrowRight className="h-3.5 w-3.5" />
+                <p className="mt-1.5 hidden line-clamp-2 text-sm text-zinc-400 sm:mt-2 sm:block">
+                  {post.excerpt}
+                </p>
+                <span className="mt-auto inline-flex items-center gap-1 pt-2.5 text-[10px] font-bold text-[#ffd31b] sm:gap-1.5 sm:pt-4 sm:text-xs">
+                  Baca Artikel <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 </span>
               </div>
             </Link>

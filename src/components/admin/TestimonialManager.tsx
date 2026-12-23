@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Upload, Trash2, Loader2, Eye, EyeOff } from "lucide-react";
+import { Upload, Trash2, Loader2, Eye, EyeOff, Calendar } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadAdminImage } from "@/lib/admin-upload";
 import { compressImageFile, formatBytes } from "@/lib/image-compress";
@@ -20,6 +20,7 @@ export default function TestimonialManager({
   const [customerName, setCustomerName] = useState("");
   const [category, setCategory] = useState("Beli Akun");
   const [caption, setCaption] = useState("");
+  const [customDate, setCustomDate] = useState("");
   const [uploading, setUploading] = useState(false);
   const [info, setInfo] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -35,6 +36,10 @@ export default function TestimonialManager({
     let compTotal = 0;
 
     try {
+      const createdAtIso = customDate
+        ? new Date(`${customDate}T12:00:00`).toISOString()
+        : new Date().toISOString();
+
       for (const file of files) {
         const res = await compressImageFile(file, {
           maxWidth: 1280,
@@ -53,12 +58,14 @@ export default function TestimonialManager({
           caption: caption.trim(),
           is_active: true,
           sort_order: initialItems.length,
+          created_at: createdAtIso,
         });
         if (dbErr) throw dbErr;
       }
 
       setCustomerName("");
       setCaption("");
+      setCustomDate("");
       setInfo(
         `${files.length} testimoni ditambahkan (kompresi: ${formatBytes(origTotal)} → ${formatBytes(
           compTotal
@@ -87,35 +94,35 @@ export default function TestimonialManager({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h2 className="font-display text-2xl font-bold text-white">
-          Kelola Testimoni — APA KATA MEREKA
+        <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+          Kelola Testimoni
         </h2>
         <p className="text-xs text-zinc-400">
-          Foto bukti transaksi otomatis dikompres jernih agar hemat kuota storage.
+          Foto bukti transaksi otomatis dikompres jernih dan menampilkan tanggal testimoni.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#12131a] p-5">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <label className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+      <div className="rounded-2xl border border-white/10 bg-[#12131a] p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
             Nama Pembeli (Opsional)
             <input
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="Contoh: @buyer_mlbb"
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+              className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
             />
           </label>
 
-          <label className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
             Kategori Layanan
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+              className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
             >
               <option value="Beli Akun">Beli Akun</option>
               <option value="Jual Akun">Jual Akun</option>
@@ -124,14 +131,24 @@ export default function TestimonialManager({
             </select>
           </label>
 
-          <label className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+            Tanggal (Opsional)
+            <input
+              type="date"
+              value={customDate}
+              onChange={(e) => setCustomDate(e.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+            />
+          </label>
+
+          <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
             Keterangan Singkat (Opsional)
             <input
               type="text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Contoh: Sold akun Collector 250 skin"
-              className="mt-1.5 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+              className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#090a0e] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
             />
           </label>
         </div>
@@ -149,7 +166,7 @@ export default function TestimonialManager({
             type="button"
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#ffd31b] px-5 py-2.5 text-sm font-extrabold text-black hover:bg-[#ffe152] disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd31b] px-5 py-2.5 text-sm font-extrabold text-black hover:bg-[#ffe152] disabled:opacity-60 sm:w-auto"
           >
             {uploading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -162,11 +179,11 @@ export default function TestimonialManager({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {initialItems.map((item) => (
           <div
             key={item.id}
-            className={`overflow-hidden rounded-2xl border bg-[#121319] ${
+            className={`overflow-hidden rounded-xl border bg-[#121319] sm:rounded-2xl ${
               item.is_active ? "border-white/15" : "border-white/5 opacity-55"
             }`}
           >
@@ -174,22 +191,32 @@ export default function TestimonialManager({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.image_url} alt="" className="h-full w-full object-cover" />
             </div>
-            <div className="p-3">
-              <span className="rounded bg-[#ffd31b]/15 px-2 py-0.5 text-[10px] font-bold text-[#ffd31b]">
-                {item.category}
-              </span>
+            <div className="p-2.5 sm:p-3">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="rounded bg-[#ffd31b]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#ffd31b]">
+                  {item.category}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400">
+                  <Calendar className="h-2.5 w-2.5 text-[#ffd31b]" />
+                  {new Date(item.created_at).toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
               <p className="mt-1 truncate text-xs font-bold text-white">
                 {item.customer_name || "Pelanggan IMANNNXML"}
               </p>
               {item.caption && <p className="truncate text-[11px] text-zinc-400">{item.caption}</p>}
-              <div className="mt-2.5 flex items-center gap-1.5">
+              <div className="mt-2 flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => toggleActive(item)}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/10"
+                  className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1.5 text-[10px] font-semibold text-zinc-200 hover:bg-white/10 sm:text-[11px]"
                 >
                   {item.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                  {item.is_active ? "Tampil" : "Disembunyikan"}
+                  {item.is_active ? "Tampil" : "Sembunyi"}
                 </button>
                 <button
                   type="button"
