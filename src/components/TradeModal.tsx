@@ -52,7 +52,8 @@ export default function TradeModal({
   const [sellerName, setSellerName] = useState("");
   const [highestRank, setHighestRank] = useState("");
   const [totalSkins, setTotalSkins] = useState("");
-  const [bindStatus, setBindStatus] = useState("All Kosong / Monsep");
+  const [bindStatus, setBindStatus] = useState("Change Email / Ubah Alamat Email Langsung");
+  const [platformStatus, setPlatformStatus] = useState("ALLKOS / BERSIH DARI PLATFORM PIHAK KETIGA");
   const [askingPrice, setAskingPrice] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -151,6 +152,7 @@ export default function TradeModal({
       fd.append("total_skins", totalSkins.replace(/[^\d]/g, "") || "0");
       fd.append("asking_price", askingPrice.replace(/[^\d]/g, "") || "0");
       fd.append("bind_status", bindStatus);
+      fd.append("platform_status", platformStatus);
       fd.append("notes", notes);
       for (const p of photos) {
         fd.append("files", p.file);
@@ -169,7 +171,8 @@ export default function TradeModal({
         sellerName ? `Nama: ${sellerName}` : null,
         highestRank ? `Rank tertinggi: ${highestRank}` : null,
         totalSkins ? `Jumlah skin: ${totalSkins}` : null,
-        bindStatus ? `Status bind: ${bindStatus}` : null,
+        bindStatus ? `Proses Penyerahan Data: ${bindStatus}` : null,
+        platformStatus ? `Status Platform: ${platformStatus}` : null,
         askingPrice ? `Harga yang diinginkan: Rp${askingPrice}` : null,
         notes ? `Keterangan tambahan: ${notes}` : null,
         offerUrl ? `Preview Foto Akun (klik untuk galeri HD): ${offerUrl}` : null,
@@ -367,15 +370,30 @@ export default function TradeModal({
               </div>
 
               <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
-                Status Bind Akun
+                PROSES PENYERAHAN DATA
                 <select
                   value={bindStatus}
                   onChange={(e) => setBindStatus(e.target.value)}
                   className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
                 >
-                  <option value="All Kosong / Monsep">All Kosong / Monsep (Original Server)</option>
+                  <option value="Change Email / Ubah Alamat Email Langsung">
+                    Change Email / Ubah Alamat Email Langsung
+                  </option>
                   <option value="Take SGmail Fresh">Take SGmail Fresh</option>
-                  <option value="Lengket / Ada Minus Bind">Lengket / Ada Minus Bind (Jelaskan di catatan)</option>
+                </select>
+              </label>
+
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                STATUS PLATFORM
+                <select
+                  value={platformStatus}
+                  onChange={(e) => setPlatformStatus(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border border-white/15 bg-[#0a0b0f] px-3 text-sm font-normal text-white outline-none focus:border-[#ffd31b]"
+                >
+                  <option value="ALLKOS / BERSIH DARI PLATFORM PIHAK KETIGA">
+                    ALLKOS / BERSIH DARI PLATFORM PIHAK KETIGA
+                  </option>
+                  <option value="MINUS PLATFORM">MINUS PLATFORM</option>
                 </select>
               </label>
 

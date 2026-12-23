@@ -38,6 +38,7 @@ create table if not exists public.sell_offers (
   total_skins integer not null default 0,
   asking_price bigint not null default 0,
   bind_status text not null default '',
+  platform_status text not null default '',
   notes text not null default '',
   service_type text not null default 'jual_akun' check (service_type in ('jual_akun', 'jasa_posting')),
   images text[] not null default '{}',

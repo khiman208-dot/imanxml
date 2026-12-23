@@ -9,23 +9,27 @@ import {
   MessageSquareQuote,
   BookOpen,
   Inbox,
+  HelpCircle,
   Loader2,
   ArrowLeft,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_FAQ_ITEMS, normalizeFaqList } from "@/lib/constants";
 import CatalogManager from "@/components/admin/CatalogManager";
 import TestimonialManager from "@/components/admin/TestimonialManager";
 import BlogManager from "@/components/admin/BlogManager";
+import FaqManager from "@/components/admin/FaqManager";
 import OffersViewer from "@/components/admin/OffersViewer";
 import type {
   AccountItem,
   BlogPostItem,
+  FaqItem,
   FlashSaleConfig,
   SellOfferItem,
   TestimonialItem,
 } from "@/lib/types";
 
-type AdminTab = "catalog" | "testimonials" | "blog" | "offers";
+type AdminTab = "catalog" | "testimonials" | "blog" | "faq" | "offers";
 
 export default function AdminDashboard() {
   const supabase = createClient();
@@ -46,13 +50,14 @@ export default function AdminDashboard() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [offers, setOffers] = useState<SellOfferItem[]>([]);
+  const [faqs, setFaqs] = useState<FaqItem[]>(DEFAULT_FAQ_ITEMS);
   const [flashSale, setFlashSale] = useState<FlashSaleConfig>({
     enabled: false,
     percent: 15,
   });
 
   const loadAllData = useCallback(async () => {
-    const [accRes, testRes, blogRes, offRes, setRes] = await Promise.all([
+    const [accRes, testRes, blogRes, offRes, setRes, faqRes] = await Promise.all([
       supabase.from("accounts").select("*").order("created_at", { ascending: false }),
       supabase
         .from("testimonials")
@@ -66,12 +71,22 @@ export default function AdminDashboard() {
         .select("value")
         .eq("key", "flash_sale")
         .maybeSingle(),
+      supabase
+        .from("store_settings")
+        .select("value")
+        .eq("key", "faq_items")
+        .maybeSingle(),
     ]);
 
     if (accRes.data) setAccounts(accRes.data as AccountItem[]);
     if (testRes.data) setTestimonials(testRes.data as TestimonialItem[]);
     if (blogRes.data) setPosts(blogRes.data as BlogPostItem[]);
     if (offRes.data) setOffers(offRes.data as SellOfferItem[]);
+    if (faqRes.data?.value) {
+      setFaqs(normalizeFaqList(faqRes.data.value));
+    } else {
+      setFaqs(DEFAULT_FAQ_ITEMS);
+    }
     if (setRes.data?.value) {
       const val = setRes.data.value as Partial<FlashSaleConfig>;
       setFlashSale({
@@ -273,6 +288,12 @@ export default function AdminDashboard() {
       icon: <BookOpen className="h-4 w-4" />,
     },
     {
+      id: "faq",
+      label: "FAQ",
+      count: faqs.length,
+      icon: <HelpCircle className="h-4 w-4" />,
+    },
+    {
       id: "offers",
       label: "Tawaran Masuk",
       count: offers.length,
@@ -352,6 +373,7 @@ export default function AdminDashboard() {
           <TestimonialManager initialItems={testimonials} onRefresh={loadAllData} />
         )}
         {tab === "blog" && <BlogManager initialPosts={posts} onRefresh={loadAllData} />}
+        {tab === "faq" && <FaqManager initialFaqs={faqs} onRefresh={loadAllData} />}
         {tab === "offers" && <OffersViewer offers={offers} onRefresh={loadAllData} />}
       </div>
     </div>

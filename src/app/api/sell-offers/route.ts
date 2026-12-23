@@ -24,7 +24,8 @@ export async function POST(req: NextRequest) {
     const totalSkins = Number(formData.get("total_skins") || 0) || 0;
     const askingPriceRaw = String(formData.get("asking_price") || "0").replace(/[^\d]/g, "");
     const askingPrice = Number(askingPriceRaw || 0) || 0;
-    const bindStatus = String(formData.get("bind_status") || "").trim().slice(0, 100);
+    const bindStatus = String(formData.get("bind_status") || "").trim().slice(0, 120);
+    const platformStatus = String(formData.get("platform_status") || "").trim().slice(0, 120);
     const notes = String(formData.get("notes") || "").trim().slice(0, 1000);
 
     const files = formData.getAll("files").filter((v): v is File => v instanceof File && v.size > 0);
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
       total_skins: totalSkins,
       asking_price: askingPrice,
       bind_status: bindStatus,
+      platform_status: platformStatus,
       notes,
       service_type: serviceType,
       images: uploadedUrls,

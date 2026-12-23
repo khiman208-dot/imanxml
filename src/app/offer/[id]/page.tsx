@@ -40,7 +40,8 @@ export async function generateMetadata({
   const priceText = offer.asking_price > 0 ? formatIdr(offer.asking_price) : "Nego / Konsultasi";
   const title = `${label} • ${offer.highest_rank || "MLBB"} (${offer.total_skins} Skin) — ${priceText}`;
   const description = [
-    offer.bind_status ? `Bind: ${offer.bind_status}` : null,
+    offer.bind_status ? `Penyerahan Data: ${offer.bind_status}` : null,
+    offer.platform_status ? `Platform: ${offer.platform_status}` : null,
     offer.notes ? offer.notes : null,
     "Klik untuk melihat semua screenshot akun dalam kualitas jernih.",
   ]
@@ -146,8 +147,12 @@ export default async function OfferPreviewPage({
               <p className="mt-1 font-bold text-[#ffd31b]">{priceDisplay}</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-[#0b0c10] p-4">
-              <p className="text-xs text-zinc-400">Status Bind</p>
+              <p className="text-xs text-zinc-400">Proses Penyerahan Data</p>
               <p className="mt-1 font-bold text-white">{offer.bind_status || "-"}</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#0b0c10] p-4 sm:col-span-2 lg:col-span-4">
+              <p className="text-xs text-zinc-400">Status Platform</p>
+              <p className="mt-1 font-bold text-white">{offer.platform_status || "-"}</p>
             </div>
           </div>
 

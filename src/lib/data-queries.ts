@@ -1,10 +1,24 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { DEFAULT_FAQ_ITEMS, normalizeFaqList } from "@/lib/constants";
 import type {
   AccountItem,
   BlogPostItem,
+  FaqItem,
   FlashSaleConfig,
   TestimonialItem,
 } from "@/lib/types";
+
+export async function fetchFaqItems(): Promise<FaqItem[]> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("store_settings")
+    .select("value")
+    .eq("key", "faq_items")
+    .maybeSingle();
+
+  if (error || !data) return DEFAULT_FAQ_ITEMS;
+  return normalizeFaqList(data.value);
+}
 
 export const DEFAULT_FLASH_SALE_CONFIG: FlashSaleConfig = {
   enabled: false,

@@ -60,6 +60,7 @@ export default function OffersViewer({ offers, onRefresh }: OffersViewerProps) {
               <p className="text-xs text-zinc-400">
                 {offer.seller_name ? `${offer.seller_name} • ` : ""}
                 {offer.bind_status}
+                {offer.platform_status ? ` • ${offer.platform_status}` : ""}
               </p>
 
               {offer.images?.length > 0 && (

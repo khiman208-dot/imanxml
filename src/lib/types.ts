@@ -55,10 +55,17 @@ export interface SellOfferItem {
   total_skins: number;
   asking_price: number;
   bind_status: string;
+  platform_status?: string;
   notes: string;
   service_type: "jual_akun" | "jasa_posting";
   images: string[];
   created_at: string;
+}
+
+export interface FaqItem {
+  id: string;
+  q: string;
+  a: string;
 }
 
 export interface FlashSaleConfig {

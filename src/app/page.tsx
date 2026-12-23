@@ -4,6 +4,7 @@ import HomeClientShell from "@/components/HomeClientShell";
 import {
   fetchAccounts,
   fetchBlogPosts,
+  fetchFaqItems,
   fetchFlashSaleConfig,
   fetchTestimonials,
 } from "@/lib/data-queries";
@@ -11,11 +12,12 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [accounts, testimonials, posts, flashSale] = await Promise.all([
+  const [accounts, testimonials, posts, flashSale, faqs] = await Promise.all([
     fetchAccounts(),
     fetchTestimonials(false),
     fetchBlogPosts(false),
     fetchFlashSaleConfig(),
+    fetchFaqItems(),
   ]);
 
   return (
@@ -27,6 +29,7 @@ export default async function HomePage() {
           testimonials={testimonials}
           posts={posts}
           flashSale={flashSale}
+          faqs={faqs}
         />
       </main>
       <Footer />

@@ -25,6 +25,8 @@ async function main() {
     ALTER TABLE public.accounts
       ADD COLUMN IF NOT EXISTS discount_percent integer NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS lane_category text NOT NULL DEFAULT '';
+    ALTER TABLE public.sell_offers
+      ADD COLUMN IF NOT EXISTS platform_status text NOT NULL DEFAULT '';
   `);
 
   const tablesRes = await client.query(

@@ -11,6 +11,7 @@ import TradeModal, { type TradeTab } from "@/components/TradeModal";
 import type {
   AccountItem,
   BlogPostItem,
+  FaqItem,
   FlashSaleConfig,
   TestimonialItem,
 } from "@/lib/types";
@@ -20,6 +21,7 @@ interface HomeClientShellProps {
   testimonials: TestimonialItem[];
   posts: BlogPostItem[];
   flashSale: FlashSaleConfig;
+  faqs: FaqItem[];
 }
 
 export default function HomeClientShell({
@@ -27,6 +29,7 @@ export default function HomeClientShell({
   testimonials,
   posts,
   flashSale,
+  faqs,
 }: HomeClientShellProps) {
   const [tradeOpen, setTradeOpen] = useState(false);
   const [tradeTab, setTradeTab] = useState<TradeTab>("buy");
@@ -43,7 +46,7 @@ export default function HomeClientShell({
       <JokiSection />
       <TestimonialsSection testimonials={testimonials} />
       <BlogSection posts={posts} />
-      <FaqSection />
+      <FaqSection faqs={faqs} />
       <TradeModal
         open={tradeOpen}
         initialTab={tradeTab}

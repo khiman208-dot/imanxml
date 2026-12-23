@@ -1,7 +1,11 @@
 import { Plus } from "lucide-react";
-import { FAQ_ITEMS } from "@/lib/constants";
+import type { FaqItem } from "@/lib/types";
 
-export default function FaqSection() {
+interface FaqSectionProps {
+  faqs: FaqItem[];
+}
+
+export default function FaqSection({ faqs }: FaqSectionProps) {
   return (
     <section id="faq" className="mx-auto max-w-[1260px] px-3.5 py-9 sm:px-6 sm:py-12 lg:px-8">
       <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-[#ffd31b] sm:text-xs">
@@ -14,9 +18,12 @@ export default function FaqSection() {
         </span>
       </h2>
 
-      <div className="mt-5 divide-y divide-white/10 border-y border-white/10 sm:mt-7">
-        {FAQ_ITEMS.map((item) => (
-          <details key={item.q} className="group py-4 sm:py-5">
+      {faqs.length === 0 ? (
+        <p className="mt-5 text-sm text-zinc-400">Belum ada pertanyaan umum yang ditampilkan.</p>
+      ) : (
+        <div className="mt-5 divide-y divide-white/10 border-y border-white/10 sm:mt-7">
+          {faqs.map((item) => (
+            <details key={item.id} className="group py-4 sm:py-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-white transition hover:text-[#ffd31b] sm:text-lg">
               <span>{item.q}</span>
               <Plus className="h-5 w-5 shrink-0 text-[#ffd31b] transition-transform duration-200 group-open:rotate-45" />
@@ -26,7 +33,8 @@ export default function FaqSection() {
             </p>
           </details>
         ))}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

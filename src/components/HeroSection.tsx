@@ -50,7 +50,7 @@ export default function HeroSection({ onOpenTrade }: HeroSectionProps) {
         <div className="relative z-10 max-w-2xl text-center lg:text-left">
           <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#ffd31b]/35 bg-[#ffd31b]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#ffd31b] sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-            <span>Official Store Sejak {STORE_CONFIG.sinceYear}</span>
+            <span>TRUSTED SINCE 2022</span>
           </div>
 
           <h1 className="font-display mt-3 text-[2.35rem] font-extrabold leading-[0.94] tracking-tight text-white sm:mt-4 sm:text-6xl lg:text-[5rem]">
@@ -70,7 +70,7 @@ export default function HeroSection({ onOpenTrade }: HeroSectionProps) {
 
           {/* Compact Trust Pills */}
           <div className="mt-3.5 flex flex-wrap justify-center gap-1.5 text-[10px] font-semibold text-zinc-200 sm:mt-5 sm:gap-2 sm:text-xs lg:justify-start">
-            {["Aman & Bergaransi", "Nego / Harga Pas Jelas", "Anti Akun Clone"].map((badge) => (
+            {["Aman", "Nego / Harga Pas Jelas", "Trusted Seller", "Akun Bergaransi"].map((badge) => (
               <span
                 key={badge}
                 className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 backdrop-blur-sm sm:gap-1.5 sm:px-3 sm:py-1.5"

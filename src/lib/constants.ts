@@ -103,14 +103,35 @@ export const FAQ_ITEMS = [
   },
   {
     q: "Apa yang perlu disiapkan untuk jual akun?",
-    a: "Tekan tombol Jual / Beli Akun lalu pilih tab Jual Akun. Isi rank tertinggi, jumlah skin, status bind (All Kosong / Monsep), harga yang diinginkan, dan unggah screenshot profil atau skin utama. Sistem otomatis membuat link preview bergambar untuk dikirim ke WhatsApp admin. Jangan cantumkan password atau kode OTP!",
+    a: "Tekan tombol Jual / Beli Akun lalu pilih tab Jual Akun. Isi rank tertinggi, jumlah skin, proses penyerahan data, status platform, harga yang diinginkan, dan unggah screenshot profil atau skin utama. Sistem otomatis membuat link preview bergambar untuk dikirim ke WhatsApp admin. Jangan cantumkan password atau kode OTP!",
   },
   {
     q: "Apakah akun di sini aman dan bergaransi?",
-    a: "Ya, kami mengutamakan akun All Kosong / Moonton Sepaket (Monsep) dan selalu mengingatkan pembeli untuk memastikan nomor admin asli (0858 1057 2020) agar terhindar dari akun clone/peniruan. Detail garansi dijelaskan transparan sebelum transaksi.",
+    a: "Ya, kami mengutamakan akun aman / Moonton Sepaket (Monsep) dan selalu mengingatkan pembeli untuk memastikan nomor admin asli (0858 1057 2020) agar terhindar dari akun clone/peniruan. Detail garansi dijelaskan transparan sebelum transaksi.",
   },
   {
     q: "Berapa lama pengerjaan Joki Ranked dan apakah bisa tanya dulu?",
     a: "Gunakan Kalkulator Harga Joki untuk cek estimasi biaya per rank. Proses dikerjakan oleh penjoki berpengalaman tanpa antri dengan layanan 24 jam. Kamu bisa klik Tanya Admin kapan saja untuk konfirmasi jadwal dan target rank.",
   },
 ];
+
+export const DEFAULT_FAQ_ITEMS = FAQ_ITEMS.map((item, idx) => ({
+  id: `faq-${idx + 1}`,
+  q: item.q,
+  a: item.a,
+}));
+
+export function normalizeFaqList(raw: unknown) {
+  if (!Array.isArray(raw)) return DEFAULT_FAQ_ITEMS;
+  return raw
+    .filter(
+      (item): item is { id?: unknown; q?: unknown; a?: unknown } =>
+        Boolean(item) && typeof item === "object" && typeof (item as { q?: unknown }).q === "string"
+    )
+    .map((item, idx) => ({
+      id: typeof item.id === "string" && item.id.trim() ? item.id : `faq-${idx + 1}`,
+      q: String(item.q || "").trim(),
+      a: String(item.a || "").trim(),
+    }))
+    .filter((item) => item.q.length > 0 && item.a.length > 0);
+}
