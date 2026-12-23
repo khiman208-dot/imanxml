@@ -1,0 +1,54 @@
+import { createAdminClient } from "@/lib/supabase/server";
+import type { AccountItem, BlogPostItem, TestimonialItem } from "@/lib/types";
+
+export async function fetchAccounts(): Promise<AccountItem[]> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("accounts")
+    .select("*")
+    .order("featured", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  return data as AccountItem[];
+}
+
+export async function fetchTestimonials(includeInactive = false): Promise<TestimonialItem[]> {
+  const db = createAdminClient();
+  let query = db
+    .from("testimonials")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+  if (!includeInactive) {
+    query = query.eq("is_active", true);
+  }
+  const { data, error } = await query;
+  if (error || !data) return [];
+  return data as TestimonialItem[];
+}
+
+export async function fetchBlogPosts(includeDrafts = false): Promise<BlogPostItem[]> {
+  const db = createAdminClient();
+  let query = db
+    .from("blog_posts")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (!includeDrafts) {
+    query = query.eq("published", true);
+  }
+  const { data, error } = await query;
+  if (error || !data) return [];
+  return data as BlogPostItem[];
+}
+
+export async function fetchBlogPostBySlug(slug: string): Promise<BlogPostItem | null> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("blog_posts")
+    .select("*")
+    .eq("slug", slug)
+    .eq("published", true)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as BlogPostItem;
+}
