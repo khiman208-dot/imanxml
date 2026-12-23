@@ -59,6 +59,11 @@ export interface SellOfferItem {
   created_at: string;
 }
 
+export interface ShowcaseConfig {
+  enabled: boolean;
+  limit: number;
+}
+
 export interface MlbbSkinEntry {
   name: string;
   tier: string;

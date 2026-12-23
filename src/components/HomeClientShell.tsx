@@ -8,18 +8,25 @@ import TestimonialsSection from "@/components/TestimonialsSection";
 import BlogSection from "@/components/BlogSection";
 import FaqSection from "@/components/FaqSection";
 import TradeModal, { type TradeTab } from "@/components/TradeModal";
-import type { AccountItem, BlogPostItem, TestimonialItem } from "@/lib/types";
+import type {
+  AccountItem,
+  BlogPostItem,
+  ShowcaseConfig,
+  TestimonialItem,
+} from "@/lib/types";
 
 interface HomeClientShellProps {
   accounts: AccountItem[];
   testimonials: TestimonialItem[];
   posts: BlogPostItem[];
+  showcaseConfig: ShowcaseConfig;
 }
 
 export default function HomeClientShell({
   accounts,
   testimonials,
   posts,
+  showcaseConfig,
 }: HomeClientShellProps) {
   const [tradeOpen, setTradeOpen] = useState(false);
   const [tradeTab, setTradeTab] = useState<TradeTab>("buy");
@@ -31,7 +38,11 @@ export default function HomeClientShell({
 
   return (
     <>
-      <HeroSection onOpenTrade={handleOpenTrade} />
+      <HeroSection
+        accounts={accounts}
+        showcaseConfig={showcaseConfig}
+        onOpenTrade={handleOpenTrade}
+      />
       <CatalogExplorer accounts={accounts} mode="home" />
       <JokiSection />
       <TestimonialsSection testimonials={testimonials} />

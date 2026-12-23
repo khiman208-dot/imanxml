@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
   Pencil,
@@ -20,18 +20,28 @@ import { uploadAdminImage } from "@/lib/admin-upload";
 import { compressImageFile, formatBytes } from "@/lib/image-compress";
 import { formatIdr } from "@/lib/constants";
 import { mlbbData } from "@/lib/mlbb";
-import type { AccountItem, AccountStatus } from "@/lib/types";
+import type { AccountItem, AccountStatus, ShowcaseConfig } from "@/lib/types";
 
 interface CatalogManagerProps {
   initialAccounts: AccountItem[];
+  showcaseConfig: ShowcaseConfig;
   onRefresh: () => Promise<void>;
 }
 
 export default function CatalogManager({
   initialAccounts,
+  showcaseConfig,
   onRefresh,
 }: CatalogManagerProps) {
   const supabase = createClient();
+  const [showcaseEnabled, setShowcaseEnabled] = useState(showcaseConfig.enabled);
+  const [showcaseLimit, setShowcaseLimit] = useState(showcaseConfig.limit);
+  useEffect(() => {
+    setShowcaseEnabled(showcaseConfig.enabled);
+    setShowcaseLimit(showcaseConfig.limit);
+  }, [showcaseConfig.enabled, showcaseConfig.limit]);
+  const [savingShowcase, setSavingShowcase] = useState(false);
+  const [showcaseSavedMsg, setShowcaseSavedMsg] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
@@ -232,8 +242,109 @@ export default function CatalogManager({
     else await onRefresh();
   };
 
+  const saveShowcaseSettings = async (nextEnabled = showcaseEnabled, nextLimit = showcaseLimit) => {
+    setSavingShowcase(true);
+    setShowcaseSavedMsg("");
+    const clampedLimit = Math.min(20, Math.max(1, Math.floor(Number(nextLimit) || 5)));
+    const { error } = await supabase.from("store_settings").upsert(
+      {
+        key: "hero_showcase",
+        value: { enabled: nextEnabled, limit: clampedLimit },
+      },
+      { onConflict: "key" }
+    );
+    setSavingShowcase(false);
+    if (error) {
+      alert("Gagal menyimpan pengaturan showcase: " + error.message);
+    } else {
+      setShowcaseLimit(clampedLimit);
+      setShowcaseSavedMsg("Tersimpan!");
+      setTimeout(() => setShowcaseSavedMsg(""), 2500);
+      await onRefresh();
+    }
+  };
+
+  const readyCount = initialAccounts.filter((a) => a.status === "available").length;
+
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* Showcase Hero Setting Card */}
+      <div className="rounded-2xl border border-white/10 bg-[#12131a] p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#ffd31b]">
+              <Sparkles className="h-4 w-4" />
+              <span>Setting Showcase Akun di Hero Section</span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-zinc-400">
+              {showcaseEnabled
+                ? `Aktif: menampilkan hingga ${showcaseLimit} akun Ready (saat ini tersedia ${readyCount} akun Ready).`
+                : "Nonaktif: pilihan showcase akun di hero disembunyikan."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={savingShowcase}
+            onClick={() => {
+              const next = !showcaseEnabled;
+              setShowcaseEnabled(next);
+              void saveShowcaseSettings(next, showcaseLimit);
+            }}
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+              showcaseEnabled
+                ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40"
+                : "bg-zinc-800 text-zinc-300 ring-1 ring-white/10"
+            }`}
+          >
+            <span>Showcase: {showcaseEnabled ? "ON (Aktif)" : "OFF (Nonaktif)"}</span>
+          </button>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+          <span className="text-[11px] font-semibold text-zinc-300">Jumlah Showcase:</span>
+          {[3, 5, 7].map((n) => (
+            <button
+              key={n}
+              type="button"
+              disabled={savingShowcase}
+              onClick={() => {
+                setShowcaseLimit(n);
+                void saveShowcaseSettings(showcaseEnabled, n);
+              }}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                showcaseLimit === n
+                  ? "bg-[#ffd31b] text-black"
+                  : "border border-white/15 bg-white/5 text-zinc-200 hover:border-[#ffd31b]/50"
+              }`}
+            >
+              {n} Akun
+            </button>
+          ))}
+          <div className="flex items-center gap-1.5">
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={showcaseLimit}
+              onChange={(e) => setShowcaseLimit(Number(e.target.value))}
+              className="h-7 w-16 rounded-lg border border-white/15 bg-[#090a0e] px-2 text-center text-xs text-white outline-none focus:border-[#ffd31b]"
+            />
+            <button
+              type="button"
+              disabled={savingShowcase}
+              onClick={() => void saveShowcaseSettings(showcaseEnabled, showcaseLimit)}
+              className="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#ffd31b] hover:text-black"
+            >
+              Terapkan
+            </button>
+          </div>
+          {showcaseSavedMsg && (
+            <span className="text-xs font-semibold text-emerald-300">{showcaseSavedMsg}</span>
+          )}
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-bold text-white sm:text-2xl">

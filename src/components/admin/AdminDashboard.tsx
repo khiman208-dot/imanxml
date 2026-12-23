@@ -21,6 +21,7 @@ import type {
   AccountItem,
   BlogPostItem,
   SellOfferItem,
+  ShowcaseConfig,
   TestimonialItem,
 } from "@/lib/types";
 
@@ -45,9 +46,13 @@ export default function AdminDashboard() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [offers, setOffers] = useState<SellOfferItem[]>([]);
+  const [showcaseConfig, setShowcaseConfig] = useState<ShowcaseConfig>({
+    enabled: true,
+    limit: 5,
+  });
 
   const loadAllData = useCallback(async () => {
-    const [accRes, testRes, blogRes, offRes] = await Promise.all([
+    const [accRes, testRes, blogRes, offRes, setRes] = await Promise.all([
       supabase.from("accounts").select("*").order("created_at", { ascending: false }),
       supabase
         .from("testimonials")
@@ -56,12 +61,27 @@ export default function AdminDashboard() {
         .order("created_at", { ascending: false }),
       supabase.from("blog_posts").select("*").order("created_at", { ascending: false }),
       supabase.from("sell_offers").select("*").order("created_at", { ascending: false }),
+      supabase
+        .from("store_settings")
+        .select("value")
+        .eq("key", "hero_showcase")
+        .maybeSingle(),
     ]);
 
     if (accRes.data) setAccounts(accRes.data as AccountItem[]);
     if (testRes.data) setTestimonials(testRes.data as TestimonialItem[]);
     if (blogRes.data) setPosts(blogRes.data as BlogPostItem[]);
     if (offRes.data) setOffers(offRes.data as SellOfferItem[]);
+    if (setRes.data?.value) {
+      const val = setRes.data.value as Partial<ShowcaseConfig>;
+      setShowcaseConfig({
+        enabled: typeof val.enabled === "boolean" ? val.enabled : true,
+        limit:
+          typeof val.limit === "number" && val.limit >= 1 && val.limit <= 20
+            ? Math.floor(val.limit)
+            : 5,
+      });
+    }
   }, [supabase]);
 
   useEffect(() => {
@@ -322,7 +342,11 @@ export default function AdminDashboard() {
 
       <div className="mt-5 sm:mt-6">
         {tab === "catalog" && (
-          <CatalogManager initialAccounts={accounts} onRefresh={loadAllData} />
+          <CatalogManager
+            initialAccounts={accounts}
+            showcaseConfig={showcaseConfig}
+            onRefresh={loadAllData}
+          />
         )}
         {tab === "testimonials" && (
           <TestimonialManager initialItems={testimonials} onRefresh={loadAllData} />

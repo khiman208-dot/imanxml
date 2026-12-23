@@ -1,5 +1,34 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import type { AccountItem, BlogPostItem, TestimonialItem } from "@/lib/types";
+import type {
+  AccountItem,
+  BlogPostItem,
+  ShowcaseConfig,
+  TestimonialItem,
+} from "@/lib/types";
+
+export const DEFAULT_SHOWCASE_CONFIG: ShowcaseConfig = {
+  enabled: true,
+  limit: 5,
+};
+
+export async function fetchShowcaseConfig(): Promise<ShowcaseConfig> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("store_settings")
+    .select("value")
+    .eq("key", "hero_showcase")
+    .maybeSingle();
+
+  if (error || !data?.value) return DEFAULT_SHOWCASE_CONFIG;
+  const val = data.value as Partial<ShowcaseConfig>;
+  return {
+    enabled: typeof val.enabled === "boolean" ? val.enabled : true,
+    limit:
+      typeof val.limit === "number" && val.limit >= 1 && val.limit <= 20
+        ? Math.floor(val.limit)
+        : 5,
+  };
+}
 
 export async function fetchAccounts(): Promise<AccountItem[]> {
   const db = createAdminClient();
