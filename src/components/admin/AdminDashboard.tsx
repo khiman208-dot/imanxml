@@ -10,26 +10,39 @@ import {
   BookOpen,
   Inbox,
   HelpCircle,
+  Swords,
+  Palette,
   Loader2,
   ArrowLeft,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { DEFAULT_FAQ_ITEMS, normalizeFaqList } from "@/lib/constants";
+import {
+  DEFAULT_FAQ_ITEMS,
+  DEFAULT_JOKI_CONFIG,
+  DEFAULT_SITE_CONTENT,
+  normalizeFaqList,
+  normalizeJokiConfig,
+  normalizeSiteContent,
+} from "@/lib/constants";
 import CatalogManager from "@/components/admin/CatalogManager";
 import TestimonialManager from "@/components/admin/TestimonialManager";
 import BlogManager from "@/components/admin/BlogManager";
 import FaqManager from "@/components/admin/FaqManager";
+import JokiManager from "@/components/admin/JokiManager";
+import SiteContentManager from "@/components/admin/SiteContentManager";
 import OffersViewer from "@/components/admin/OffersViewer";
 import type {
   AccountItem,
   BlogPostItem,
   FaqItem,
   FlashSaleConfig,
+  JokiConfig,
   SellOfferItem,
+  SiteContentConfig,
   TestimonialItem,
 } from "@/lib/types";
 
-type AdminTab = "catalog" | "testimonials" | "blog" | "faq" | "offers";
+type AdminTab = "catalog" | "joki" | "content" | "testimonials" | "blog" | "faq" | "offers";
 
 export default function AdminDashboard() {
   const supabase = createClient();
@@ -51,32 +64,45 @@ export default function AdminDashboard() {
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [offers, setOffers] = useState<SellOfferItem[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>(DEFAULT_FAQ_ITEMS);
+  const [jokiConfig, setJokiConfig] = useState<JokiConfig>(DEFAULT_JOKI_CONFIG);
+  const [siteContent, setSiteContent] = useState<SiteContentConfig>(DEFAULT_SITE_CONTENT);
   const [flashSale, setFlashSale] = useState<FlashSaleConfig>({
     enabled: false,
     percent: 15,
   });
 
   const loadAllData = useCallback(async () => {
-    const [accRes, testRes, blogRes, offRes, setRes, faqRes] = await Promise.all([
-      supabase.from("accounts").select("*").order("created_at", { ascending: false }),
-      supabase
-        .from("testimonials")
-        .select("*")
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false }),
-      supabase.from("blog_posts").select("*").order("created_at", { ascending: false }),
-      supabase.from("sell_offers").select("*").order("created_at", { ascending: false }),
-      supabase
-        .from("store_settings")
-        .select("value")
-        .eq("key", "flash_sale")
-        .maybeSingle(),
-      supabase
-        .from("store_settings")
-        .select("value")
-        .eq("key", "faq_items")
-        .maybeSingle(),
-    ]);
+    const [accRes, testRes, blogRes, offRes, setRes, faqRes, jokiRes, contentRes] =
+      await Promise.all([
+        supabase.from("accounts").select("*").order("created_at", { ascending: false }),
+        supabase
+          .from("testimonials")
+          .select("*")
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: false }),
+        supabase.from("blog_posts").select("*").order("created_at", { ascending: false }),
+        supabase.from("sell_offers").select("*").order("created_at", { ascending: false }),
+        supabase
+          .from("store_settings")
+          .select("value")
+          .eq("key", "flash_sale")
+          .maybeSingle(),
+        supabase
+          .from("store_settings")
+          .select("value")
+          .eq("key", "faq_items")
+          .maybeSingle(),
+        supabase
+          .from("store_settings")
+          .select("value")
+          .eq("key", "joki_config")
+          .maybeSingle(),
+        supabase
+          .from("store_settings")
+          .select("value")
+          .eq("key", "site_content")
+          .maybeSingle(),
+      ]);
 
     if (accRes.data) setAccounts(accRes.data as AccountItem[]);
     if (testRes.data) setTestimonials(testRes.data as TestimonialItem[]);
@@ -86,6 +112,16 @@ export default function AdminDashboard() {
       setFaqs(normalizeFaqList(faqRes.data.value));
     } else {
       setFaqs(DEFAULT_FAQ_ITEMS);
+    }
+    if (jokiRes.data?.value) {
+      setJokiConfig(normalizeJokiConfig(jokiRes.data.value));
+    } else {
+      setJokiConfig(DEFAULT_JOKI_CONFIG);
+    }
+    if (contentRes.data?.value) {
+      setSiteContent(normalizeSiteContent(contentRes.data.value));
+    } else {
+      setSiteContent(DEFAULT_SITE_CONTENT);
     }
     if (setRes.data?.value) {
       const val = setRes.data.value as Partial<FlashSaleConfig>;
@@ -276,6 +312,18 @@ export default function AdminDashboard() {
       icon: <ShoppingBag className="h-4 w-4" />,
     },
     {
+      id: "joki",
+      label: "Jasa Joki",
+      count: jokiConfig.tiers.length,
+      icon: <Swords className="h-4 w-4" />,
+    },
+    {
+      id: "content",
+      label: "Konten Web",
+      count: 7,
+      icon: <Palette className="h-4 w-4" />,
+    },
+    {
       id: "testimonials",
       label: "Testimoni",
       count: testimonials.length,
@@ -368,6 +416,12 @@ export default function AdminDashboard() {
             flashSale={flashSale}
             onRefresh={loadAllData}
           />
+        )}
+        {tab === "joki" && (
+          <JokiManager initialConfig={jokiConfig} onRefresh={loadAllData} />
+        )}
+        {tab === "content" && (
+          <SiteContentManager initialContent={siteContent} onRefresh={loadAllData} />
         )}
         {tab === "testimonials" && (
           <TestimonialManager initialItems={testimonials} onRefresh={loadAllData} />

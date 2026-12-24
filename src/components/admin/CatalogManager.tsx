@@ -76,6 +76,7 @@ export default function CatalogManager({
   const [heroSearch, setHeroSearch] = useState("");
   const [skinSearch, setSkinSearch] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [compressInfo, setCompressInfo] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -153,9 +154,10 @@ export default function CatalogManager({
       .slice(0, 14);
   }, [skinSearch]);
 
-  const handleUploadPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
+  const processUploadFiles = async (rawFiles: File[]) => {
+    const files = rawFiles.filter(
+      (f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)
+    );
     if (!files.length) return;
 
     setUploading(true);
@@ -190,6 +192,21 @@ export default function CatalogManager({
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleUploadPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    await processUploadFiles(files);
+  };
+
+  const handleDropPhotos = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (uploading) return;
+    const files = Array.from(e.dataTransfer.files || []);
+    await processUploadFiles(files);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -709,7 +726,7 @@ export default function CatalogManager({
             />
           </label>
 
-          {/* Compressed Photo Uploader */}
+          {/* Compressed Photo Uploader (Click + Drag & Drop) */}
           <div className="mt-3">
             <span className="block text-[11px] font-bold uppercase tracking-wider text-zinc-300">
               Foto Screenshot Akun (Kompres Otomatis WebP)
@@ -722,21 +739,55 @@ export default function CatalogManager({
               onChange={handleUploadPhotos}
               className="hidden"
             />
-            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#ffd31b]/50 bg-[#ffd31b]/10 px-4 py-2.5 text-xs font-bold text-[#ffd31b] hover:bg-[#ffd31b]/20"
-              >
-                {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4" />
-                )}
-                {uploading ? "Mengompres & Mengunggah..." : "Upload Foto Akun"}
-              </button>
-              {compressInfo && <span className="text-xs text-emerald-300">{compressInfo}</span>}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => !uploading && fileRef.current?.click()}
+              onKeyDown={(e) => {
+                if ((e.key === "Enter" || e.key === " ") && !uploading) {
+                  e.preventDefault();
+                  fileRef.current?.click();
+                }
+              }}
+              onDragEnter={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setDragActive(true);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!dragActive) setDragActive(true);
+              }}
+              onDragLeave={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+                setDragActive(false);
+              }}
+              onDrop={handleDropPhotos}
+              className={`mt-1.5 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-5 text-center transition ${
+                dragActive
+                  ? "border-[#ffd31b] bg-[#ffd31b]/20 shadow-lg shadow-[#ffd31b]/10"
+                  : "border-[#ffd31b]/45 bg-[#ffd31b]/5 hover:border-[#ffd31b] hover:bg-[#ffd31b]/10"
+              } ${uploading ? "pointer-events-none opacity-70" : ""}`}
+            >
+              {uploading ? (
+                <Loader2 className="h-5 w-5 animate-spin text-[#ffd31b]" />
+              ) : (
+                <Upload className="h-5 w-5 text-[#ffd31b]" />
+              )}
+              <span className="text-xs font-bold text-[#ffd31b] sm:text-sm">
+                {uploading
+                  ? "Mengompres & Mengunggah Foto..."
+                  : dragActive
+                  ? "Lepaskan Foto di Sini untuk Upload!"
+                  : "Drag & Drop Foto ke Sini atau Klik Upload Foto Akun"}
+              </span>
+              <span className="text-[11px] text-zinc-400">
+                Bisa seret banyak file sekaligus (JPG, PNG, WebP) • Otomatis kompres jernih
+              </span>
+              {compressInfo && <span className="text-xs font-semibold text-emerald-300">{compressInfo}</span>}
             </div>
 
             {images.length > 0 && (

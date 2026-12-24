@@ -12,19 +12,23 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
-import { buildWaUrl, formatIdr } from "@/lib/constants";
+import { STORE_CONFIG, buildWaUrl, formatIdr } from "@/lib/constants";
 import { computeAccountPrice } from "@/lib/pricing";
 import type { AccountItem, FlashSaleConfig } from "@/lib/types";
 
 interface AccountDetailModalProps {
   account: AccountItem | null;
   flashSale: FlashSaleConfig;
+  whatsappIntl?: string;
+  whatsappDisplay?: string;
   onClose: () => void;
 }
 
 export default function AccountDetailModal({
   account,
   flashSale,
+  whatsappIntl = STORE_CONFIG.whatsappIntl,
+  whatsappDisplay = STORE_CONFIG.whatsappDisplay,
   onClose,
 }: AccountDetailModalProps) {
   const [imgIdx, setImgIdx] = useState(0);
@@ -326,7 +330,7 @@ export default function AccountDetailModal({
             {/* Buy Button */}
             <div className="mt-3.5 sm:mt-5">
               <a
-                href={buildWaUrl(buyMessage)}
+                href={buildWaUrl(buyMessage, whatsappIntl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-extrabold uppercase tracking-wide transition sm:py-3.5 sm:text-sm ${
@@ -340,7 +344,7 @@ export default function AccountDetailModal({
               </a>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 sm:text-[11px]">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#ffd31b]" />
-                Transaksi resmi hanya lewat WhatsApp Admin 0858 1057 2020
+                Transaksi resmi hanya lewat WhatsApp Admin {whatsappDisplay}
               </p>
             </div>
           </div>

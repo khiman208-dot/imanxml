@@ -68,6 +68,92 @@ export interface FaqItem {
   a: string;
 }
 
+export type JokiTierKey =
+  | "grandmaster"
+  | "epic"
+  | "legend"
+  | "mythic"
+  | "honor"
+  | "glory"
+  | "immortal";
+
+export interface JokiTierItem {
+  id: JokiTierKey;
+  label: string;
+  rate: number;
+}
+
+export interface JokiConfig {
+  badgeText: string;
+  seasonBadgeText: string;
+  titlePrefix: string;
+  titleHighlight: string;
+  description: string;
+  pricelistHeading: string;
+  askAdminText: string;
+  calculatorTitle: string;
+  calculatorNote: string;
+  orderButtonText: string;
+  earlyRankRate: number; // Warrior - Master rate per star
+  tiers: JokiTierItem[];
+}
+
+export interface SiteContentConfig {
+  // Identitas & Kontak
+  brandPrefix: string;
+  brandHighlight: string;
+  navHome: string;
+  navCatalog: string;
+  navJoki: string;
+  navTestimonials: string;
+  navFaq: string;
+  navBlog: string;
+  navChatCta: string;
+  whatsappDisplay: string;
+  whatsappIntl: string;
+  instagramHandle: string;
+  instagramUrl: string;
+  tiktokHandle: string;
+  tiktokUrl: string;
+
+  // Hero Section
+  heroBadge: string;
+  heroTitleLine1: string;
+  heroTitleLine2: string;
+  heroDescription: string;
+  heroTrustPills: string[];
+  heroPrimaryCta: string;
+  heroSecondaryCta: string;
+
+  // Katalog Section
+  catalogEyebrow: string;
+  catalogTitlePrefix: string;
+  catalogTitleHighlight: string;
+  catalogSubtitle: string;
+  catalogSeeAllText: string;
+
+  // Testimoni Section
+  testimonialEyebrow: string;
+  testimonialTitle: string;
+  testimonialSubtitle: string;
+
+  // Blog Section
+  blogEyebrow: string;
+  blogTitlePrefix: string;
+  blogTitleHighlight: string;
+  blogSeeAllText: string;
+
+  // FAQ Section
+  faqEyebrow: string;
+  faqTitlePrefix: string;
+  faqTitleHighlight: string;
+
+  // Footer
+  footerDescription: string;
+  footerCopyright: string;
+  footerDisclaimer: string;
+}
+
 export interface FlashSaleConfig {
   enabled: boolean;
   percent: number;

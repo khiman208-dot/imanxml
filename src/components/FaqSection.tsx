@@ -1,20 +1,26 @@
 import { Plus } from "lucide-react";
-import type { FaqItem } from "@/lib/types";
+import { DEFAULT_SITE_CONTENT } from "@/lib/constants";
+import type { FaqItem, SiteContentConfig } from "@/lib/types";
 
 interface FaqSectionProps {
   faqs: FaqItem[];
+  siteContent?: SiteContentConfig;
 }
 
-export default function FaqSection({ faqs }: FaqSectionProps) {
+export default function FaqSection({
+  faqs,
+  siteContent = DEFAULT_SITE_CONTENT,
+}: FaqSectionProps) {
   return (
     <section id="faq" className="mx-auto max-w-[1260px] px-3.5 py-9 sm:px-6 sm:py-12 lg:px-8">
       <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-[#ffd31b] sm:text-xs">
         <span className="slashes" aria-hidden="true" />
-        <span>Informasi Penting</span>
+        <span>{siteContent.faqEyebrow}</span>
       </div>
       <h2 className="font-display mt-1.5 text-2xl font-extrabold text-white sm:text-4xl">
         <span className="skew-display">
-          Pertanyaan <span className="text-[#ffd31b]">Umum</span>
+          {siteContent.faqTitlePrefix ? `${siteContent.faqTitlePrefix} ` : ""}
+          <span className="text-[#ffd31b]">{siteContent.faqTitleHighlight}</span>
         </span>
       </h2>
 

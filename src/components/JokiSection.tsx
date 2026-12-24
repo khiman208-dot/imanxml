@@ -2,31 +2,32 @@
 
 import { useMemo, useState } from "react";
 import { Swords, Star, MessageCircle, Calculator } from "lucide-react";
-import { JOKI_PRICELIST, buildWaUrl, formatIdr } from "@/lib/constants";
+import { DEFAULT_JOKI_CONFIG, buildWaUrl, formatIdr } from "@/lib/constants";
+import type { JokiConfig, JokiTierKey } from "@/lib/types";
 
 interface RankNode {
   label: string;
   group: string;
+  tierKey: JokiTierKey | "early";
   offset: number;
   min: number;
   max: number;
-  rate: number;
 }
 
-const TIERS: [string, number, number, number][] = [
-  ["Warrior", 3, 3, 4000],
-  ["Elite", 3, 4, 4000],
-  ["Master", 4, 4, 4000],
-  ["Grandmaster", 5, 5, 4000],
-  ["Epic", 5, 5, 6000],
-  ["Legend", 5, 5, 8000],
+const TIERS: [string, JokiTierKey | "early", number, number][] = [
+  ["Warrior", "early", 3, 3],
+  ["Elite", "early", 3, 4],
+  ["Master", "early", 4, 4],
+  ["Grandmaster", "grandmaster", 5, 5],
+  ["Epic", "epic", 5, 5],
+  ["Legend", "legend", 5, 5],
 ];
 
-const MYTHIC_BANDS: [string, number, number, number][] = [
-  ["Mythic", 0, 24, 10000],
-  ["Mythical Honor", 25, 49, 4000],
-  ["Mythical Glory", 50, 99, 6000],
-  ["Mythical Immortal", 100, 9999, 8000],
+const MYTHIC_BANDS: [string, number, number][] = [
+  ["Mythic", 0, 24],
+  ["Mythical Honor", 25, 49],
+  ["Mythical Glory", 50, 99],
+  ["Mythical Immortal", 100, 9999],
 ];
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
@@ -34,27 +35,27 @@ const ROMAN = ["", "I", "II", "III", "IV", "V"];
 function buildRanks(): RankNode[] {
   const list: RankNode[] = [];
   let offset = 0;
-  for (const [name, divs, cap, rate] of TIERS) {
+  for (const [name, tierKey, divs, cap] of TIERS) {
     for (let d = divs; d >= 1; d--) {
       list.push({
         label: `${name} ${ROMAN[d]}`,
         group: name,
+        tierKey,
         offset,
         min: 0,
         max: cap,
-        rate,
       });
       offset += cap;
     }
   }
-  for (const [label, min, max, rate] of MYTHIC_BANDS) {
+  for (const [label, min, max] of MYTHIC_BANDS) {
     list.push({
       label,
       group: "Mythic & Seterusnya",
+      tierKey: "mythic",
       offset,
       min,
       max,
-      rate,
     });
   }
   return list;
@@ -63,27 +64,38 @@ function buildRanks(): RankNode[] {
 const ALL_RANKS = buildRanks();
 const MYTHIC_START_OFFSET = ALL_RANKS.find((r) => r.label === "Mythic")!.offset;
 
-function estimateSegmentedPrice(startAbs: number, endAbs: number): number {
+function estimateSegmentedPrice(
+  startAbs: number,
+  endAbs: number,
+  rates: Record<JokiTierKey | "early", number>
+): number {
   let total = 0;
   for (let s = startAbs; s < endAbs; s++) {
     if (s < MYTHIC_START_OFFSET) {
-      // Find matching pre-mythic tier
       const node = ALL_RANKS.find(
         (r) => r.group !== "Mythic & Seterusnya" && s >= r.offset && s < r.offset + r.max
       );
-      total += node ? node.rate : 4000;
+      total += node ? rates[node.tierKey] : rates.early;
     } else {
       const mStar = s - MYTHIC_START_OFFSET;
-      if (mStar < 25) total += 10000;
-      else if (mStar < 50) total += 4000;
-      else if (mStar < 100) total += 6000;
-      else total += 8000;
+      if (mStar < 25) total += rates.mythic;
+      else if (mStar < 50) total += rates.honor;
+      else if (mStar < 100) total += rates.glory;
+      else total += rates.immortal;
     }
   }
   return total;
 }
 
-export default function JokiSection() {
+interface JokiSectionProps {
+  jokiConfig?: JokiConfig;
+  whatsappIntl?: string;
+}
+
+export default function JokiSection({
+  jokiConfig = DEFAULT_JOKI_CONFIG,
+  whatsappIntl,
+}: JokiSectionProps) {
   const epicVIdx = ALL_RANKS.findIndex((r) => r.label === "Epic V");
   const legendVIdx = ALL_RANKS.findIndex((r) => r.label === "Legend V");
 
@@ -94,6 +106,20 @@ export default function JokiSection() {
 
   const fromRank = ALL_RANKS[fromIdx];
   const toRank = ALL_RANKS[toIdx];
+
+  const rateMap = useMemo(() => {
+    const byId = new Map(jokiConfig.tiers.map((t) => [t.id, t.rate]));
+    return {
+      early: jokiConfig.earlyRankRate,
+      grandmaster: byId.get("grandmaster") ?? 4000,
+      epic: byId.get("epic") ?? 6000,
+      legend: byId.get("legend") ?? 8000,
+      mythic: byId.get("mythic") ?? 10000,
+      honor: byId.get("honor") ?? 4000,
+      glory: byId.get("glory") ?? 6000,
+      immortal: byId.get("immortal") ?? 8000,
+    } satisfies Record<JokiTierKey | "early", number>;
+  }, [jokiConfig]);
 
   const calc = useMemo(() => {
     if (
@@ -123,9 +149,9 @@ export default function JokiSection() {
       };
     }
 
-    const estimatedCost = estimateSegmentedPrice(startAbs, endAbs);
+    const estimatedCost = estimateSegmentedPrice(startAbs, endAbs, rateMap);
     return { needed, estimatedCost, error: "" };
-  }, [fromRank, toRank, fromStar, toStar]);
+  }, [fromRank, toRank, fromStar, toStar, rateMap]);
 
   const groupedRanks = useMemo(() => {
     const map = new Map<string, { rank: RankNode; index: number }[]>();
@@ -164,34 +190,43 @@ export default function JokiSection() {
         <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_1.05fr]">
           {/* Left: Info & Pricelist */}
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#ffd31b]/35 bg-[#ffd31b]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[#ffd31b]">
-              <Swords className="h-4 w-4" />
-              Jasa Joki MLBB 24 Jam
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#ffd31b]/35 bg-[#ffd31b]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[#ffd31b]">
+                <Swords className="h-4 w-4 shrink-0" />
+                <span>{jokiConfig.badgeText}</span>
+              </div>
+
+              {jokiConfig.seasonBadgeText && (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                  <span>{jokiConfig.seasonBadgeText}</span>
+                </div>
+              )}
             </div>
 
             <h2 className="font-display mt-4 text-4xl font-extrabold text-white sm:text-5xl">
               <span className="skew-display">
-                Kejar <span className="text-[#ffd31b]">Rank Impianmu</span>
+                {jokiConfig.titlePrefix ? `${jokiConfig.titlePrefix} ` : ""}
+                <span className="text-[#ffd31b]">{jokiConfig.titleHighlight}</span>
               </span>
             </h2>
 
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-zinc-300 sm:text-base">
-              Dikerjakan penjoki profesional berpengalaman, proses tanpa antri, dan layanan 24 jam.
-              Hitung estimasi biaya joki langsung di kalkulator atau konsultasi dengan admin.
+              {jokiConfig.description}
             </p>
 
-            {/* Pricelist Grid from Poster */}
+            {/* Pricelist Grid */}
             <div className="mt-6">
               <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                Pricelist Joki Ranked (Per Bintang / Grading)
+                {jokiConfig.pricelistHeading}
               </p>
               <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs sm:text-sm">
-                {JOKI_PRICELIST.map((item) => (
+                {jokiConfig.tiers.map((item) => (
                   <div
-                    key={item.tier}
+                    key={item.id}
                     className="flex items-center justify-between rounded-xl border border-white/10 bg-[#090a0e]/90 px-3.5 py-2.5"
                   >
-                    <span className="font-semibold text-zinc-200">{item.tier}</span>
+                    <span className="font-semibold text-zinc-200">{item.label}</span>
                     <span className="font-bold text-[#ffd31b]">{formatIdr(item.rate)}</span>
                   </div>
                 ))}
@@ -201,14 +236,15 @@ export default function JokiSection() {
             <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href={buildWaUrl(
-                  "Halo Admin imannnxml, saya mau tanya tarif dan waktu pengerjaan joki rank MLBB."
+                  "Halo Admin imannnxml, saya mau tanya tarif dan waktu pengerjaan joki rank MLBB.",
+                  whatsappIntl
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-bold text-white transition hover:border-[#ffd31b] hover:text-[#ffd31b]"
               >
                 <MessageCircle className="h-4 w-4 text-[#ffd31b]" />
-                Tanya Admin
+                {jokiConfig.askAdminText}
               </a>
             </div>
           </div>
@@ -218,7 +254,7 @@ export default function JokiSection() {
             <div className="flex items-center gap-2.5 border-b border-white/10 pb-3.5">
               <Calculator className="h-5 w-5 text-[#ffd31b]" />
               <h3 className="font-display text-2xl font-bold text-white">
-                Kalkulator Harga Joki
+                {jokiConfig.calculatorTitle}
               </h3>
             </div>
 
@@ -320,20 +356,19 @@ export default function JokiSection() {
                     </span>
                   </div>
                   <p className="mt-2 text-[11px] text-zinc-400">
-                    *Dihitung otomatis sesuai tarif masing-masing tier yang dilewati. Konfirmasi
-                    harga final dengan admin.
+                    {jokiConfig.calculatorNote}
                   </p>
                 </div>
               )}
 
               <a
-                href={buildWaUrl(orderMsg)}
+                href={buildWaUrl(orderMsg, whatsappIntl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd31b] py-3.5 text-sm font-extrabold uppercase tracking-wide text-[#08090d] transition hover:bg-[#ffe152]"
               >
                 <MessageCircle className="h-4 w-4" />
-                Order Joki via WhatsApp
+                {jokiConfig.orderButtonText}
               </a>
             </div>
           </div>

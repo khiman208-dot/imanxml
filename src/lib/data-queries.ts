@@ -1,12 +1,45 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import { DEFAULT_FAQ_ITEMS, normalizeFaqList } from "@/lib/constants";
+import {
+  DEFAULT_FAQ_ITEMS,
+  DEFAULT_JOKI_CONFIG,
+  DEFAULT_SITE_CONTENT,
+  normalizeFaqList,
+  normalizeJokiConfig,
+  normalizeSiteContent,
+} from "@/lib/constants";
 import type {
   AccountItem,
   BlogPostItem,
   FaqItem,
   FlashSaleConfig,
+  JokiConfig,
+  SiteContentConfig,
   TestimonialItem,
 } from "@/lib/types";
+
+export async function fetchSiteContent(): Promise<SiteContentConfig> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("store_settings")
+    .select("value")
+    .eq("key", "site_content")
+    .maybeSingle();
+
+  if (error || !data?.value) return DEFAULT_SITE_CONTENT;
+  return normalizeSiteContent(data.value);
+}
+
+export async function fetchJokiConfig(): Promise<JokiConfig> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("store_settings")
+    .select("value")
+    .eq("key", "joki_config")
+    .maybeSingle();
+
+  if (error || !data?.value) return DEFAULT_JOKI_CONFIG;
+  return normalizeJokiConfig(data.value);
+}
 
 export async function fetchFaqItems(): Promise<FaqItem[]> {
   const db = createAdminClient();

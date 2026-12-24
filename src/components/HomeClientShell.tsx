@@ -13,6 +13,8 @@ import type {
   BlogPostItem,
   FaqItem,
   FlashSaleConfig,
+  JokiConfig,
+  SiteContentConfig,
   TestimonialItem,
 } from "@/lib/types";
 
@@ -22,6 +24,8 @@ interface HomeClientShellProps {
   posts: BlogPostItem[];
   flashSale: FlashSaleConfig;
   faqs: FaqItem[];
+  jokiConfig: JokiConfig;
+  siteContent: SiteContentConfig;
 }
 
 export default function HomeClientShell({
@@ -30,6 +34,8 @@ export default function HomeClientShell({
   posts,
   flashSale,
   faqs,
+  jokiConfig,
+  siteContent,
 }: HomeClientShellProps) {
   const [tradeOpen, setTradeOpen] = useState(false);
   const [tradeTab, setTradeTab] = useState<TradeTab>("buy");
@@ -41,15 +47,22 @@ export default function HomeClientShell({
 
   return (
     <>
-      <HeroSection onOpenTrade={handleOpenTrade} />
-      <CatalogExplorer accounts={accounts} flashSale={flashSale} mode="home" />
-      <JokiSection />
-      <TestimonialsSection testimonials={testimonials} />
-      <BlogSection posts={posts} />
-      <FaqSection faqs={faqs} />
+      <HeroSection onOpenTrade={handleOpenTrade} siteContent={siteContent} />
+      <CatalogExplorer
+        accounts={accounts}
+        flashSale={flashSale}
+        mode="home"
+        siteContent={siteContent}
+      />
+      <JokiSection jokiConfig={jokiConfig} whatsappIntl={siteContent.whatsappIntl} />
+      <TestimonialsSection testimonials={testimonials} siteContent={siteContent} />
+      <BlogSection posts={posts} siteContent={siteContent} />
+      <FaqSection faqs={faqs} siteContent={siteContent} />
       <TradeModal
         open={tradeOpen}
         initialTab={tradeTab}
+        whatsappIntl={siteContent.whatsappIntl}
+        whatsappDisplay={siteContent.whatsappDisplay}
         onClose={() => setTradeOpen(false)}
       />
     </>

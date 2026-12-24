@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Clock, Tag } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { fetchBlogPostBySlug } from "@/lib/data-queries";
+import { fetchBlogPostBySlug, fetchSiteContent } from "@/lib/data-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -35,13 +35,16 @@ export default async function BlogDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = await fetchBlogPostBySlug(slug);
+  const [post, siteContent] = await Promise.all([
+    fetchBlogPostBySlug(slug),
+    fetchSiteContent(),
+  ]);
 
   if (!post) notFound();
 
   return (
     <div className="min-h-screen bg-[#08090d] text-[#f7f7fa]">
-      <Navbar />
+      <Navbar siteContent={siteContent} />
       <main className="mx-auto max-w-[860px] px-4 py-10 sm:px-6">
         <Link
           href="/blog"

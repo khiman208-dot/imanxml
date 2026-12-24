@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CatalogExplorer from "@/components/CatalogExplorer";
-import { fetchAccounts, fetchFlashSaleConfig } from "@/lib/data-queries";
+import { fetchAccounts, fetchFlashSaleConfig, fetchSiteContent } from "@/lib/data-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -15,14 +15,15 @@ export const metadata: Metadata = {
 };
 
 export default async function KatalogPage() {
-  const [accounts, flashSale] = await Promise.all([
+  const [accounts, flashSale, siteContent] = await Promise.all([
     fetchAccounts(),
     fetchFlashSaleConfig(),
+    fetchSiteContent(),
   ]);
 
   return (
     <div className="min-h-screen bg-[#08090d] text-[#f7f7fa]">
-      <Navbar />
+      <Navbar siteContent={siteContent} />
       <main>
         <div className="mx-auto max-w-[1260px] px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8">
           <Link
@@ -33,9 +34,14 @@ export default async function KatalogPage() {
             Kembali ke Beranda
           </Link>
         </div>
-        <CatalogExplorer accounts={accounts} flashSale={flashSale} mode="full" />
+        <CatalogExplorer
+          accounts={accounts}
+          flashSale={flashSale}
+          mode="full"
+          siteContent={siteContent}
+        />
       </main>
-      <Footer />
+      <Footer siteContent={siteContent} />
     </div>
   );
 }

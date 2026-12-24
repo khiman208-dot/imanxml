@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { X, ChevronLeft, ChevronRight, Quote, Maximize2, Calendar } from "lucide-react";
-import type { TestimonialItem } from "@/lib/types";
+import { DEFAULT_SITE_CONTENT } from "@/lib/constants";
+import type { SiteContentConfig, TestimonialItem } from "@/lib/types";
 
 interface TestimonialsSectionProps {
   testimonials: TestimonialItem[];
+  siteContent?: SiteContentConfig;
 }
 
 function formatDateId(iso: string) {
@@ -20,7 +22,10 @@ function formatDateId(iso: string) {
   }
 }
 
-export default function TestimonialsSection({ testimonials }: TestimonialsSectionProps) {
+export default function TestimonialsSection({
+  testimonials,
+  siteContent = DEFAULT_SITE_CONTENT,
+}: TestimonialsSectionProps) {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
   const activeItem = activeIdx !== null ? testimonials[activeIdx] : null;
@@ -31,13 +36,13 @@ export default function TestimonialsSection({ testimonials }: TestimonialsSectio
         <div>
           <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-[#ffd31b] sm:text-xs">
             <span className="slashes" aria-hidden="true" />
-            <span>Bukti Transaksi &amp; Ulasan Pembeli</span>
+            <span>{siteContent.testimonialEyebrow}</span>
           </div>
           <h2 className="font-display mt-1.5 text-2xl font-extrabold text-white sm:text-4xl">
-            <span className="skew-display text-[#ffd31b]">TESTIMONI</span>
+            <span className="skew-display text-[#ffd31b]">{siteContent.testimonialTitle}</span>
           </h2>
-          <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
-            Klik foto testimoni untuk memperbesar bukti transaksi dan ulasan pelanggan.
+          <p className="mt-1 break-words text-xs text-zinc-400 sm:text-sm">
+            {siteContent.testimonialSubtitle}
           </p>
         </div>
       </div>

@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock } from "lucide-react";
-import type { BlogPostItem } from "@/lib/types";
+import { DEFAULT_SITE_CONTENT } from "@/lib/constants";
+import type { BlogPostItem, SiteContentConfig } from "@/lib/types";
 
 interface BlogSectionProps {
   posts: BlogPostItem[];
+  siteContent?: SiteContentConfig;
 }
 
-export default function BlogSection({ posts }: BlogSectionProps) {
+export default function BlogSection({
+  posts,
+  siteContent = DEFAULT_SITE_CONTENT,
+}: BlogSectionProps) {
   const previewPosts = posts.slice(0, 4);
 
   return (
@@ -15,11 +20,12 @@ export default function BlogSection({ posts }: BlogSectionProps) {
         <div>
           <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-[#ffd31b] sm:text-xs">
             <span className="slashes" aria-hidden="true" />
-            <span>Artikel &amp; Panduan MLBB</span>
+            <span>{siteContent.blogEyebrow}</span>
           </div>
           <h2 className="font-display mt-1.5 text-2xl font-extrabold text-white sm:text-4xl">
             <span className="skew-display">
-              IMANNNXML <span className="text-[#ffd31b]">BLOG</span>
+              {siteContent.blogTitlePrefix ? `${siteContent.blogTitlePrefix} ` : ""}
+              <span className="text-[#ffd31b]">{siteContent.blogTitleHighlight}</span>
             </span>
           </h2>
         </div>
@@ -28,7 +34,7 @@ export default function BlogSection({ posts }: BlogSectionProps) {
           href="/blog"
           className="inline-flex items-center gap-1.5 rounded-xl border border-[#ffd31b]/50 bg-[#ffd31b]/10 px-3.5 py-2 text-xs font-bold text-[#ffd31b] transition hover:bg-[#ffd31b] hover:text-[#08090d] sm:px-4 sm:py-2.5 sm:text-sm"
         >
-          Lihat Semua Blog
+          {siteContent.blogSeeAllText}
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>

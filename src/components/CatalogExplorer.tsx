@@ -13,16 +13,17 @@ import {
   Images,
   Zap,
 } from "lucide-react";
-import { formatIdr } from "@/lib/constants";
+import { DEFAULT_SITE_CONTENT, formatIdr } from "@/lib/constants";
 import { mlbbData } from "@/lib/mlbb";
 import { LANE_CATEGORIES, computeAccountPrice } from "@/lib/pricing";
-import type { AccountItem, FlashSaleConfig } from "@/lib/types";
+import type { AccountItem, FlashSaleConfig, SiteContentConfig } from "@/lib/types";
 import AccountDetailModal from "@/components/AccountDetailModal";
 
 interface CatalogExplorerProps {
   accounts: AccountItem[];
   flashSale: FlashSaleConfig;
   mode: "home" | "full";
+  siteContent?: SiteContentConfig;
 }
 
 const PRICE_PRESETS = [
@@ -46,6 +47,7 @@ export default function CatalogExplorer({
   accounts,
   flashSale,
   mode,
+  siteContent = DEFAULT_SITE_CONTENT,
 }: CatalogExplorerProps) {
   const [selectedAccount, setSelectedAccount] = useState<AccountItem | null>(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -196,15 +198,16 @@ export default function CatalogExplorer({
         <div>
           <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-[#ffd31b] sm:text-xs">
             <span className="slashes" aria-hidden="true" />
-            <span>Stok Resmi IMANNNXML</span>
+            <span>{siteContent.catalogEyebrow}</span>
           </div>
           <h2 className="font-display mt-1.5 text-2xl font-extrabold text-white sm:text-4xl">
             <span className="skew-display">
-              Katalog <span className="text-[#ffd31b]">Akun MLBB</span>
+              {siteContent.catalogTitlePrefix ? `${siteContent.catalogTitlePrefix} ` : ""}
+              <span className="text-[#ffd31b]">{siteContent.catalogTitleHighlight}</span>
             </span>
           </h2>
-          <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
-            Klik kartu akun untuk detail lengkap, status nego/harga pas, dan beli via WhatsApp.
+          <p className="mt-1 break-words text-xs text-zinc-400 sm:text-sm">
+            {siteContent.catalogSubtitle}
           </p>
         </div>
 
@@ -213,7 +216,7 @@ export default function CatalogExplorer({
             href="/katalog"
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#ffd31b]/50 bg-[#ffd31b]/10 px-3.5 py-2 text-xs font-bold text-[#ffd31b] transition hover:bg-[#ffd31b] hover:text-[#08090d] sm:px-4 sm:py-2.5 sm:text-sm"
           >
-            See All ({accounts.length})
+            {siteContent.catalogSeeAllText} ({accounts.length})
             <ArrowRight className="h-4 w-4" />
           </Link>
         )}
@@ -621,6 +624,8 @@ export default function CatalogExplorer({
       <AccountDetailModal
         account={selectedAccount}
         flashSale={flashSale}
+        whatsappIntl={siteContent.whatsappIntl}
+        whatsappDisplay={siteContent.whatsappDisplay}
         onClose={() => setSelectedAccount(null)}
       />
     </section>

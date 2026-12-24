@@ -4,23 +4,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X, MessageCircle } from "lucide-react";
-import { buildWaUrl } from "@/lib/constants";
+import { DEFAULT_SITE_CONTENT, buildWaUrl } from "@/lib/constants";
+import type { SiteContentConfig } from "@/lib/types";
 
-export function BrandMark({ className = "w-9 h-7" }: { className?: string }) {
+export function BrandMark({ className = "h-9 w-9 sm:h-10 sm:w-10" }: { className?: string }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 58 42" aria-hidden="true" className={className}>
-      <path
-        fill="#ffd31b"
-        d="M0 36 14 6h9L9 36zM13 36 27 6h6l2 13L51 6h7L44 36H34l7-15-12 10-2-10-7 15z"
-      />
-      <path fill="#ffd31b" d="m12 2 12 0-2 4H10z" transform="translate(2 1)" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/images/logo-wolf.png"
+      alt=""
+      aria-hidden="true"
+      className={`object-contain select-none ${className}`}
+    />
   );
 }
 
 type HomeSectionId = "beranda" | "joki" | "testimoni" | "faq";
 
-export default function Navbar() {
+export default function Navbar({
+  siteContent = DEFAULT_SITE_CONTENT,
+}: {
+  siteContent?: SiteContentConfig;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<HomeSectionId>("beranda");
@@ -83,36 +88,36 @@ export default function Navbar() {
     active: boolean;
   }[] = [
     {
-      label: "Beranda",
+      label: siteContent.navHome,
       href: "/#beranda",
       section: "beranda",
       active: pathname === "/" && activeSection === "beranda",
     },
     {
-      label: "Katalog Akun",
+      label: siteContent.navCatalog,
       href: "/katalog",
       active: pathname.startsWith("/katalog"),
     },
     {
-      label: "Jasa Joki MLBB",
+      label: siteContent.navJoki,
       href: "/#joki",
       section: "joki",
       active: pathname === "/" && activeSection === "joki",
     },
     {
-      label: "Testimoni",
+      label: siteContent.navTestimonials,
       href: "/#testimoni",
       section: "testimoni",
       active: pathname === "/" && activeSection === "testimoni",
     },
     {
-      label: "FAQ",
+      label: siteContent.navFaq,
       href: "/#faq",
       section: "faq",
       active: pathname === "/" && activeSection === "faq",
     },
     {
-      label: "Blog",
+      label: siteContent.navBlog,
       href: "/blog",
       active: pathname.startsWith("/blog"),
     },
@@ -124,11 +129,14 @@ export default function Navbar() {
         <Link
           href="/#beranda"
           onClick={() => setActiveSection("beranda")}
-          className="flex items-center gap-2 text-lg font-extrabold italic tracking-tight text-white sm:text-xl"
+          className="flex min-w-0 items-center gap-2 text-base font-extrabold italic tracking-tight text-white sm:text-xl"
         >
-          <BrandMark className="h-6 w-8 shrink-0 sm:h-7 sm:w-9" />
-          <span>
-            IMANNN<span className="text-[#ffd31b]">XML</span>
+          <BrandMark className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
+          <span className="truncate">
+            {siteContent.brandPrefix}
+            {siteContent.brandHighlight && (
+              <span className="text-[#ffd31b]">{siteContent.brandHighlight}</span>
+            )}
           </span>
         </Link>
 
@@ -155,15 +163,18 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <a
-            href={buildWaUrl("Halo Admin imannnxml, saya mau tanya layanan jual beli akun / joki MLBB.")}
+            href={buildWaUrl(
+              "Halo Admin imannnxml, saya mau tanya layanan jual beli akun / joki MLBB.",
+              siteContent.whatsappIntl
+            )}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#ffd31b] px-3 py-1.5 text-xs font-bold text-[#090a0d] shadow-lg shadow-[#ffd31b]/10 transition hover:bg-[#ffe152] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm"
           >
-            <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span>Chat Admin</span>
+            <MessageCircle className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            <span>{siteContent.navChatCta}</span>
           </a>
 
           <button

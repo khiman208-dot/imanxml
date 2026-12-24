@@ -28,12 +28,16 @@ interface StagedPhoto {
 interface TradeModalProps {
   open: boolean;
   initialTab?: TradeTab;
+  whatsappIntl?: string;
+  whatsappDisplay?: string;
   onClose: () => void;
 }
 
 export default function TradeModal({
   open,
   initialTab = "buy",
+  whatsappIntl = STORE_CONFIG.whatsappIntl,
+  whatsappDisplay = STORE_CONFIG.whatsappDisplay,
   onClose,
 }: TradeModalProps) {
   const [tab, setTab] = useState<TradeTab>(initialTab);
@@ -59,6 +63,7 @@ export default function TradeModal({
 
   const [photos, setPhotos] = useState<StagedPhoto[]>([]);
   const [compressing, setCompressing] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [readyResult, setReadyResult] = useState<{ offerUrl: string; waUrl: string } | null>(null);
@@ -82,9 +87,10 @@ export default function TradeModal({
     .filter(Boolean)
     .join("\n");
 
-  const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files || []);
-    e.target.value = "";
+  const processPhotoFiles = async (rawFiles: File[]) => {
+    const selected = rawFiles.filter(
+      (f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)
+    );
     if (!selected.length) return;
 
     const remaining = 5 - photos.length;
@@ -119,6 +125,21 @@ export default function TradeModal({
     } finally {
       setCompressing(false);
     }
+  };
+
+  const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files || []);
+    e.target.value = "";
+    await processPhotoFiles(selected);
+  };
+
+  const handlePhotoDrop = async (e: React.DragEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (compressing || photos.length >= 5) return;
+    const dropped = Array.from(e.dataTransfer.files || []);
+    await processPhotoFiles(dropped);
   };
 
   const removePhoto = (id: string) => {
@@ -179,7 +200,7 @@ export default function TradeModal({
         "Mohon bantu cek taksiran harga & prosesnya ya min.",
       ];
 
-      const waUrl = buildWaUrl(lines.filter(Boolean).join("\n"));
+      const waUrl = buildWaUrl(lines.filter(Boolean).join("\n"), whatsappIntl);
       setReadyResult({ offerUrl, waUrl });
 
       if (waWindow) {
@@ -214,7 +235,7 @@ export default function TradeModal({
                 Jual / Beli Akun MLBB
               </h2>
               <p className="text-[11px] text-zinc-400 sm:text-xs">
-                Admin WhatsApp Resmi: {STORE_CONFIG.whatsappDisplay}
+                Admin WhatsApp Resmi: {whatsappDisplay}
               </p>
             </div>
           </div>
@@ -301,7 +322,7 @@ export default function TradeModal({
               </label>
 
               <a
-                href={buildWaUrl(buyWaMessage)}
+                href={buildWaUrl(buyWaMessage, whatsappIntl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd31b] py-3 text-sm font-bold text-[#08090d] transition hover:bg-[#ffe152] sm:py-3.5"
@@ -428,7 +449,27 @@ export default function TradeModal({
                   type="button"
                   disabled={compressing || photos.length >= 5}
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-1.5 flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/25 bg-[#0a0b0f] px-3 py-4 text-center transition hover:border-[#ffd31b]/70 disabled:opacity-50"
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setDragActive(true);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!dragActive) setDragActive(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setDragActive(false);
+                  }}
+                  onDrop={handlePhotoDrop}
+                  className={`mt-1.5 flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-3 py-4 text-center transition disabled:opacity-50 ${
+                    dragActive
+                      ? "border-[#ffd31b] bg-[#ffd31b]/15"
+                      : "border-white/25 bg-[#0a0b0f] hover:border-[#ffd31b]/70"
+                  }`}
                 >
                   {compressing ? (
                     <Loader2 className="h-5 w-5 animate-spin text-[#ffd31b]" />
@@ -436,7 +477,11 @@ export default function TradeModal({
                     <Upload className="h-5 w-5 text-[#ffd31b]" />
                   )}
                   <span className="text-xs font-semibold text-white sm:text-sm">
-                    {compressing ? "Mengompres gambar..." : "Pilih / Upload Screenshot Profil & Skin"}
+                    {compressing
+                      ? "Mengompres gambar..."
+                      : dragActive
+                      ? "Lepaskan foto di sini..."
+                      : "Drag & Drop atau Pilih Screenshot Profil & Skin"}
                   </span>
                   <span className="text-[11px] text-zinc-400">
                     Otomatis dikompres jernih agar muncul sebagai preview di WhatsApp

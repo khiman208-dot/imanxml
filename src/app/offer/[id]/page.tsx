@@ -5,6 +5,7 @@ import { ArrowLeft, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { createAdminClient } from "@/lib/supabase/server";
+import { fetchSiteContent } from "@/lib/data-queries";
 import { buildWaUrl, formatIdr } from "@/lib/constants";
 import type { SellOfferItem } from "@/lib/types";
 
@@ -87,7 +88,7 @@ export default async function OfferPreviewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const offer = await getOffer(id);
+  const [offer, siteContent] = await Promise.all([getOffer(id), fetchSiteContent()]);
 
   if (!offer) {
     notFound();
@@ -98,7 +99,7 @@ export default async function OfferPreviewPage({
 
   return (
     <div className="min-h-screen bg-[#08090d] text-white">
-      <Navbar />
+      <Navbar siteContent={siteContent} />
       <main className="mx-auto max-w-[1000px] px-4 py-10 sm:px-6">
         <Link
           href="/"
@@ -122,7 +123,8 @@ export default async function OfferPreviewPage({
 
             <a
               href={buildWaUrl(
-                `Halo Admin imannnxml, menindaklanjuti penawaran ${offer.id.toUpperCase()} (${offer.highest_rank || "MLBB"}, ${offer.total_skins} skin, harga ${priceDisplay}).`
+                `Halo Admin imannnxml, menindaklanjuti penawaran ${offer.id.toUpperCase()} (${offer.highest_rank || "MLBB"}, ${offer.total_skins} skin, harga ${priceDisplay}).`,
+                siteContent.whatsappIntl
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -193,12 +195,12 @@ export default async function OfferPreviewPage({
             <ShieldCheck className="h-4 w-4 text-[#ffd31b]" />
             <span>
               Jangan pernah membagikan password atau kode OTP di form publik. Transaksi resmi hanya
-              melalui WhatsApp Admin 0858 1057 2020.
+              melalui WhatsApp Admin {siteContent.whatsappDisplay}.
             </span>
           </div>
         </div>
       </main>
-      <Footer />
+      <Footer siteContent={siteContent} />
     </div>
   );
 }
