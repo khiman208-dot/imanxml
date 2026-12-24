@@ -84,8 +84,12 @@ export default function CatalogManager({
 
   const openCreate = () => {
     setEditingId(null);
-    const nextNum = initialAccounts.length + 1;
-    setCode(`IMN-${String(nextNum).padStart(3, "0")}`);
+    const existingNums = initialAccounts
+      .map((a) => /^AKUN-(\d+)$/i.exec(a.code.trim()))
+      .filter((m): m is RegExpExecArray => Boolean(m))
+      .map((m) => Number(m[1]));
+    const nextNum = Math.max(0, ...existingNums) + 1;
+    setCode(`AKUN-${String(nextNum).padStart(3, "0")}`);
     setTitle("");
     setPrice("");
     setDiscountPercent("0");
@@ -219,7 +223,7 @@ export default function CatalogManager({
     setSaving(true);
     try {
       const payload = {
-        code: code.trim() || `IMN-${Date.now().toString().slice(-4)}`,
+        code: code.trim() || `AKUN-${Date.now().toString().slice(-4)}`,
         title: title.trim(),
         price: liveNumericPrice,
         discount_percent: Math.min(95, Math.max(0, Math.round(Number(discountPercent) || 0))),

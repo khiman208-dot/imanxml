@@ -41,7 +41,7 @@ async function main() {
       INSERT INTO public.accounts (code, title, price, negotiable, rank, total_skins, bind_status, description, heroes, skins, skin_tiers, images, status, featured)
       VALUES
       (
-        'IMN-001',
+        'AKUN-001',
         'Akun Kolektor Hayabusa Shura & Lunox Legend — All Kosong Siap Take',
         1650000,
         true,
@@ -57,7 +57,7 @@ async function main() {
         true
       ),
       (
-        'IMN-002',
+        'AKUN-002',
         'Akun High Rank Assassin Fast Hand Ling & Lancelot Collector/Dawning',
         850000,
         false,
@@ -73,7 +73,7 @@ async function main() {
         true
       ),
       (
-        'IMN-003',
+        'AKUN-003',
         'Akun Starter Goldlane Miya & Marksman Siap Push Rank',
         220000,
         true,
