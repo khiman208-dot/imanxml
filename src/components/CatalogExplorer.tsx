@@ -511,15 +511,15 @@ export default function CatalogExplorer({
                 onClick={() => setSelectedAccount(acc)}
                 className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#121319] text-left transition duration-200 hover:-translate-y-1 hover:border-[#ffd31b]/60 hover:shadow-xl hover:shadow-black/50 sm:rounded-2xl"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#090a0e]">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#090a0e]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={thumb}
                     alt={acc.title}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#121319] via-transparent to-black/30" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121319]/85 via-transparent to-black/25" />
 
                   {/* Top Left Badges: Code + READY + Lane Category */}
                   <div className="absolute left-1.5 top-1.5 right-1.5 flex flex-wrap items-center gap-1 sm:left-3 sm:top-3 sm:right-3 sm:gap-1.5">

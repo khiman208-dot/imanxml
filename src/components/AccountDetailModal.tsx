@@ -11,6 +11,7 @@ import {
   Lock,
   Sparkles,
   Zap,
+  Maximize2,
 } from "lucide-react";
 import { STORE_CONFIG, buildWaUrl, formatIdr } from "@/lib/constants";
 import { computeAccountPrice } from "@/lib/pricing";
@@ -33,6 +34,7 @@ export default function AccountDetailModal({
 }: AccountDetailModalProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const [prevId, setPrevId] = useState<string | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
 
@@ -41,6 +43,7 @@ export default function AccountDetailModal({
   if (account.id !== prevId) {
     setPrevId(account.id);
     setImgIdx(0);
+    setZoomOpen(false);
   }
 
   const pricing = computeAccountPrice(
@@ -102,7 +105,7 @@ export default function AccountDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/15 bg-[#121319] shadow-2xl">
+      <div className="max-h-[90dvh] w-full max-w-4xl overflow-x-hidden overflow-y-auto rounded-2xl border border-white/15 bg-[#121319] shadow-2xl">
         {/* Top bar */}
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#161820] px-3.5 py-2.5 sm:px-5 sm:py-3.5">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -140,25 +143,28 @@ export default function AccountDetailModal({
           </button>
         </div>
 
-        <div className="grid gap-3.5 p-3.5 sm:gap-6 sm:p-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="grid gap-3.5 p-3 sm:gap-6 sm:p-6 lg:grid-cols-[1.05fr_0.95fr]">
           {/* Swipeable Screenshot Slider */}
-          <div>
+          <div className="min-w-0">
             <div
-              className="relative aspect-[16/10] touch-pan-y overflow-hidden rounded-xl border border-white/10 bg-[#090a0e] select-none"
+              className="relative aspect-[16/9] w-full touch-pan-y overflow-hidden rounded-xl border border-white/10 bg-[#090a0e] select-none"
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
               <div
-                className="flex h-full transition-transform duration-300 ease-out"
+                className="flex h-full w-full transition-transform duration-300 ease-out"
                 style={{ transform: `translateX(-${safeIdx * 100}%)` }}
               >
                 {images.map((src, idx) => (
-                  <div key={`${src}-${idx}`} className="h-full w-full shrink-0">
+                  <div
+                    key={`${src}-${idx}`}
+                    className="flex h-full w-full shrink-0 items-center justify-center bg-[#090a0e]"
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={src}
                       alt={`${account.title} - foto ${idx + 1}`}
-                      className="h-full w-full object-contain"
+                      className="max-h-full max-w-full object-contain"
                       draggable={false}
                     />
                   </div>
@@ -188,24 +194,33 @@ export default function AccountDetailModal({
                   </span>
                 </>
               )}
+              <button
+                type="button"
+                aria-label="Perbesar screenshot"
+                onClick={() => setZoomOpen(true)}
+                className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-black/75 text-[#ffd31b] backdrop-blur-sm transition hover:bg-black"
+                title="Perbesar screenshot"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
             </div>
 
             {images.length > 1 && (
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">
                   {images.map((src, idx) => (
                     <button
                       key={`${src}-${idx}`}
                       type="button"
                       onClick={() => setImgIdx(idx)}
-                      className={`h-10 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition sm:h-14 sm:w-20 ${
+                      className={`h-9 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-[#090a0e] transition sm:h-12 sm:w-20 ${
                         idx === safeIdx
                           ? "border-[#ffd31b]"
                           : "border-white/15 opacity-70 hover:opacity-100"
                       }`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <img src={src} alt="" className="h-full w-full object-contain" />
                     </button>
                   ))}
                 </div>
@@ -217,7 +232,7 @@ export default function AccountDetailModal({
           </div>
 
           {/* Compact Account Info */}
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-col">
             {/* Judul Post */}
             <h3 className="font-display text-xl font-bold leading-tight text-white sm:text-3xl">
               {account.title}
@@ -350,6 +365,58 @@ export default function AccountDetailModal({
           </div>
         </div>
       </div>
+
+      {/* Fullscreen Lightbox for Detailed Skin Inspection */}
+      {zoomOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/95 p-3 backdrop-blur-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setZoomOpen(false);
+          }}
+        >
+          <div className="mb-2 flex w-full max-w-5xl items-center justify-between text-xs text-zinc-300">
+            <span className="font-bold text-[#ffd31b]">
+              {account.code} • Foto {safeIdx + 1} / {images.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white/20"
+              aria-label="Tutup perbesar"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="relative flex max-h-[82dvh] w-full max-w-5xl items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={images[safeIdx]}
+              alt={`${account.title} - zoom ${safeIdx + 1}`}
+              className="max-h-[80dvh] w-auto max-w-full rounded-xl object-contain"
+            />
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Foto sebelumnya"
+                  className="absolute left-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Foto berikutnya"
+                  className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
